@@ -1,6 +1,6 @@
 # TanStack Router and Start
 
-- Route loaders own data. `loader` calls `queryClient.ensureQueryData`; the component reads with `useSuspenseQuery` on the same key. A component that fetches on mount is a bug.
+- Route loaders own data. `loader` calls `queryClient.query({ ...options, staleTime: 'static' })`, or the deprecated `queryClient.ensureQueryData` when the installed TanStack Query has no `queryClient.query` (check its `.d.ts`); the component reads with `useSuspenseQuery` on the same key. A component that fetches on mount is a bug.
 - Search params go through `validateSearch` with the repo's validator. Never `URLSearchParams` by hand, never untyped `search`.
 - Params and search come from `Route.useParams()` and `Route.useSearch()`, never prop-drilled from a parent.
 - Add `pendingComponent` or `errorComponent` only when the task needs them.

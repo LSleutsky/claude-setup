@@ -4,7 +4,7 @@
 # Owned by this repo, replaced every run:
 #   1. ~/.claude/CLAUDE.md  rules/  stacks/  hooks/
 #   2. ~/.claude/skills/<name> and ~/.claude/agents/<name>.md for every name in this repo
-#   3. The "permissions.allow", "permissions.ask", "permissions.deny", "hooks" and "statusLine" keys of ~/.claude/settings.json, plus the plugins this repo enables under "enabledPlugins"
+#   3. Every key of ~/.claude/settings.json that this repo's settings.json sets; "permissions.allow", "permissions.ask", "permissions.deny", "hooks" and "statusLine" are replaced whole
 #
 # Machine-local, never touched:
 #   1. ~/.claude/context/, worklogs/ and docs/ (written by /map, /note, /log, /design-doc)
@@ -17,11 +17,26 @@ repo_dir=$(cd "$(dirname "$0")" && pwd)
 target="$HOME/.claude"
 backups="$HOME/.claude-setup-backups"
 manifest="$target/.claude-setup-manifest"
+installed_settings="$target/.claude-setup-settings.json"
 
 command -v jq >/dev/null 2>&1 || { echo "jq is required. Install it and rerun." >&2; exit 1; }
 [ -f "$repo_dir/global.md" ] || { echo "run this from the setup repo" >&2; exit 1; }
 
 mkdir -p "$target/rules" "$target/stacks" "$target/hooks" "$target/skills" "$target/agents" "$target/context" "$target/worklogs" "$target/docs" "$target/plans" "$backups"
+
+# settings.json is merged before anything is replaced, so a file jq cannot merge stops the run with ~/.claude untouched.
+# Every key the last run installed is removed first, so a key deleted from this repo is deleted here too.
+# jq's * is a recursive object merge, so machine-local keys such as permissions.additionalDirectories survive.
+existing="{}"
+if [ -f "$target/settings.json" ]; then
+  previous=$(jq -c . "$installed_settings" 2>/dev/null) || previous="{}"
+  existing=$(jq --argjson previous "$previous" '
+    reduce ($previous | paths(type != "object") | select(all(.[]; type == "string"))) as $path (.; . as $settings | try delpaths([$path]) catch $settings)
+    | del(.permissions.allow, .permissions.ask, .permissions.deny, .hooks, .statusLine)' "$target/settings.json") ||
+    { echo "$target/settings.json could not be merged. Fix or remove it and rerun; nothing was changed." >&2; exit 1; }
+fi
+merged=$(jq -n --argjson existing "$existing" --slurpfile repo "$repo_dir/settings.json" '$existing * $repo[0]') ||
+  { echo "$repo_dir/settings.json could not be merged; nothing was changed." >&2; exit 1; }
 
 backup="$backups/$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$backup"
@@ -66,12 +81,9 @@ done
 mv "$manifest.tmp" "$manifest"
 find "$target/skills" "$target/agents" -name .DS_Store -delete
 
-# settings.json: replace only the keys this repo owns. jq's * is a recursive object
-# merge, so machine-local keys such as permissions.additionalDirectories survive.
-existing="{}"
-[ -f "$target/settings.json" ] && existing=$(jq 'del(.permissions.allow, .permissions.ask, .permissions.deny, .hooks, .statusLine)' "$target/settings.json")
-jq -s '.[0] * .[1]' <(echo "$existing") "$repo_dir/settings.json" >"$target/settings.json.tmp"
+printf '%s\n' "$merged" >"$target/settings.json.tmp"
 mv "$target/settings.json.tmp" "$target/settings.json"
+cp "$repo_dir/settings.json" "$installed_settings"
 
 echo "installed into $target (backup: $backup)"
 echo "verify in a repo: /context  /hooks  /permissions"

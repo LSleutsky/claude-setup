@@ -226,6 +226,7 @@
     "pr": ""
   },
   "cleanupPeriodDays": 1,
+  "disableClaudeAiConnectors": true,
   "bashEditDiffEnabled": false,
   "skillOverrides": {
     "anthropic-skills:built-in-browser": "off",
