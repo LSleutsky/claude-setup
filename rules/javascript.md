@@ -52,3 +52,5 @@ The repo's existing idioms, formatter, and linter win. Where they are silent, th
 ## Conventions
 
 House conventions added over time, one bullet each. Edit this list in the setup repo and rerun the installer.
+
+- No nested ternaries. A ternary picks between two plain values on one condition; anything more is an `if` with early returns, or a `switch` when the branches test one value against fixed cases.

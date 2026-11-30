@@ -40,6 +40,7 @@ The deliverable is the smallest change that does exactly what was asked and is v
 - Before writing anything, find how this repo already does that kind of thing (the nearest similar component, hook, endpoint, query, form, error path, test) and do it the same way. The repo's established idiom beats the rule files under `~/.claude`; those apply where the repo has no established way. Use an existing function, hook, type, constant, or component that already does the job before writing a new one. A pattern, library, or layout the repo does not already use enters only through the plan, by name.
 - Where neither the repo nor the stack rules name a way, a platform or standard-library feature (`<input type="date">`, `Intl`, `URLSearchParams`, `AbortController`) comes before an installed dependency, and both come before code of your own.
 - Explicit over implicit. The simplest change that is obviously correct. If it deletes code, delete it.
+- Readable over compact. A line that needs a second read is split into named steps: a chain doing several jobs, a nested conditional expression, short-circuit operators used to run code, a fold that builds a structure, a clever trick. Never trade a name for fewer lines.
 - Before changing a shared function, type, or export, grep every caller. A change that breaks a caller is not done until that caller is updated.
 - Between two changes of equal size, take the one that is correct on edge cases.
 - Keep values in the form the platform or API already gives them. No conversion and back without a reason in the task.
