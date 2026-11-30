@@ -40,7 +40,7 @@ Env files, lockfiles, anything under `.git/`, and Claude Code settings files sta
 
 ## A repo that already has a `.claude` folder
 
-`git ls-files .claude` shows the team's files, leave them; they load alongside yours and `/map` reads a repo `CLAUDE.md` rather than repeating it. Untracked `settings.local.json` is only past "don't ask again" answers, safe to delete. If a repo `CLAUDE.md` has the same rules I do, delete my lines.
+`git ls-files .claude` shows existing files, leave them; they load alongside yours and `/map` reads a repo `CLAUDE.md` rather than repeating it. Untracked `settings.local.json` holds past "don't ask again" answers and any `permissions.additionalDirectories` you added for that repo by hand; deleting it drops both. If a repo `CLAUDE.md` has the same rules I do, delete my lines.
 
 ## Verify
 
