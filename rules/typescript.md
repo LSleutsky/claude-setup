@@ -16,7 +16,7 @@ The repo's existing way of doing each of these wins; these apply where it has no
 - Index access can be `undefined` under `noUncheckedIndexedAccess`; handle it at the access, not with `!`.
 - No `enum`; a union of string literals or an `as const` object replaces it. When the repo sets `erasableSyntaxOnly`, also no `namespace` with runtime code and no constructor parameter properties. NestJS repos keep their `private readonly` constructor injection.
 - Declare `interface` and `type` directly after the imports, before any other logic.
-- Never lower `strict`, add `ignoreDeprecations`, or widen `include` to make a build pass. TypeScript 7 removes `baseUrl` and turns every option TypeScript 6 deprecated into an error; path mapping uses `paths`.
+- Never lower `strict`, add `ignoreDeprecations`, or widen `include` to make a build pass. Path mapping uses `paths`, not `baseUrl`.
 
 ## JSDoc / Comments
 

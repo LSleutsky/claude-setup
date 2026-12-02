@@ -21,4 +21,4 @@ if root=$(git -C "$project_dir" rev-parse --show-toplevel 2>/dev/null); then
   } >"$snapshot"
 fi
 
-printf 'Reminder: the deliverable is the smallest diff that does exactly this task. No new file, abstraction, option, fallback, or check without naming its reason first, and no logic copied into three or more places. Before you stop, read the diff and delete what the task did not need.\n'
+printf 'Reminder: the deliverable is the smallest diff that does exactly this task: direct code in the file that needs it, built from what the repo already has, with logic used in three or more places written once. No new file, abstraction, option, fallback, or check without naming its reason first. Before you stop, read the diff and delete what the task did not need.\n'

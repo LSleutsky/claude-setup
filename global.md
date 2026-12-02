@@ -1,6 +1,6 @@
 # Working agreement
 
-The deliverable is the smallest change that does exactly what was asked and is verified. Nothing else. The failure to avoid is not a missing feature; it is a diff bigger than the task.
+The deliverable is the smallest change that does exactly what was asked and is verified: direct code in the file that needs it, built from what the repo already has, with logic used in three or more places written once. Nothing else. The failure to avoid is not a missing feature; it is a diff bigger than the task.
 
 ## Scope
 
@@ -15,7 +15,7 @@ The deliverable is the smallest change that does exactly what was asked and is v
 - Something else worth doing (a pre-existing bug, cleanup, a file the task did not need) is one line at the end of the reply, not a change.
 - Ambiguity: implement the reading the wording and the surrounding code most directly support, and state the assumption. Ask only when different readings lead to materially different work, and batch every question into one message.
 - Required context missing (schema, API shape, component contract): stop and ask. Never invent it.
-- Never assume a library API exists. Confirm it in the repo or in the package's own `.d.ts` under `node_modules`. Unconfirmed means asking `researcher`, else saying so; never a hand-written replacement for what the library may already do.
+- Never assume a library API exists. Confirm it in the repo or in the installed package's own types or source, at the version the repo's manifest and lockfile resolve to. An API a rule file names applies only where that installed version has it; otherwise use that version's equivalent and say so. Unconfirmed means asking `researcher`, else saying so; never a hand-written replacement for what the library may already do.
 - Choose an approach and commit to it. When two valid approaches produce different outputs or APIs, present the tradeoff; never choose silently.
 - Reach the backend only through the client this codebase already uses. Never add a base URL or call another service directly.
 

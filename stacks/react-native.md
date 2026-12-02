@@ -24,18 +24,18 @@ The repo's existing way of doing each of these wins; these apply where it has no
 
 ## Lists
 
-- `FlashList` v2 for any list that can grow: no size estimates, `keyExtractor` always, `getItemType` for mixed rows, `useRecyclingState` for per-item state, no `key` prop inside `renderItem`. `maintainVisibleContentPosition` is on by default; disable it when rows reorder.
+- `FlashList` for any list that can grow: no size estimates, `keyExtractor` always, `getItemType` for mixed rows, `useRecyclingState` for per-item state, no `key` prop inside `renderItem`. `maintainVisibleContentPosition` is on by default; disable it when rows reorder.
 - Legend List for chat and bidirectional infinite scroll, without `inverted` tricks.
 - `FlatList` only inside an existing list the task does not replace; then `keyExtractor`, memoized rows, `getItemLayout` for fixed heights. `removeClippedSubviews` can hide content on iOS.
 - Never a `ScrollView` with mapped children beyond a screen of rows.
 
 ## Animation and gestures
 
-- Reanimated 4 on the UI thread: worklets and shared values for gesture, scroll, and orchestrated animations; the CSS-style API (`animationName`, transitions) for state-driven ones. Never core `Animated` for new animation, never JS timers driving layout.
+- Reanimated on the UI thread: worklets and shared values for gesture, scroll, and orchestrated animations; the CSS-style API (`animationName`, transitions) for state-driven ones. Never core `Animated` for new animation, never JS timers driving layout.
 - `useAnimatedStyle` only on Animated components; never mutate a shared value inside it. Static styles stay in `StyleSheet.create` and merge as `[styles.box, animatedStyle]`.
-- Back to React through `scheduleOnRN` (formerly `runOnJS`); the function it calls is defined in React scope.
+- Back to React through `scheduleOnRN`, or `runOnJS` where the installed Reanimated lacks it; the function it calls is defined in React scope.
 - Layout animation builders are created outside the component or in `useMemo`.
-- Gesture Handler 3: hook gestures (`usePanGesture`, `useTapGesture`) composed with `useSimultaneousGestures` and friends; `GestureHandlerRootView` sits at the app root.
+- Gesture Handler: hook gestures (`usePanGesture`, `useTapGesture`) composed with `useSimultaneousGestures` and friends; `GestureHandlerRootView` sits at the app root.
 - `enableFreeze()` from `react-native-screens` at startup so blurred screens stop rendering.
 
 ## Data and storage

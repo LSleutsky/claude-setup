@@ -215,8 +215,10 @@ if [ ! -f "$slop_fired" ]; then
     case "$path" in *package-lock.json | *pnpm-lock.yaml | *yarn.lock | *bun.lock | *bun.lockb | *Cargo.lock | *go.sum | *uv.lock | *poetry.lock) continue ;; esac
     file_diff=$(diff_lines "$path" "$new")
     added=$(printf '%s\n' "$file_diff" | sed -n 's/^+//p')
+    js_only=""
+    case "${path##*.}" in ts | tsx | mts | cts | js | jsx | mjs | cjs) js_only='|console\.(log|debug)\(|(as|:) any([^A-Za-z0-9_]|$)|(describe|it|test)\.(only|skip)\(' ;; esac
     hits=$(
-      printf '%s\n' "$added" | LC_ALL=C grep -E "[^ -~$(printf '\t')]|catch *(\([^)]*\))? *\{ *\}|console\.(log|debug)\(|(eslint|oxlint)-disable|biome-ignore|@ts-(ignore|expect-error|nocheck)|(as|:) any([^A-Za-z0-9_]|$)|\.(only|skip)\("
+      printf '%s\n' "$added" | LC_ALL=C grep -E "[^ -~$(printf '\t')]|catch *(\([^)]*\))? *\{ *\}|(eslint|oxlint)-disable|biome-ignore|@ts-(ignore|expect-error|nocheck)${js_only}"
       printf '%s\n' "$added" | grep -iE '^[[:space:]]*(//|#|/?\*)[[:space:]]*(added|updated|changed|fixed|removed|moved|previously|no longer|now (uses|returns|handles|calls))([^a-z]|$)'
     )
     [ -n "$hits" ] && forbidden="${forbidden}$(printf '%s\n' "$hits" | awk '!seen[$0]++' | cut -c1-120 | sed "s|^|$path: |")"$'\n'
