@@ -5,6 +5,7 @@
 #   1. ~/.claude/CLAUDE.md  rules/  stacks/  hooks/
 #   2. ~/.claude/skills/<name> and ~/.claude/agents/<name>.md for every name in this repo
 #   3. Every key of ~/.claude/settings.json that this repo's settings.json sets; "permissions.allow", "permissions.ask", "permissions.deny", "hooks" and "statusLine" are replaced whole
+#   4. Every plugin "enabledPlugins" turns on, installed at user scope
 #
 # Machine-local, never touched:
 #   1. ~/.claude/context/, worklogs/ and docs/ (written by /map, /note, /log, /design-doc)
@@ -84,6 +85,13 @@ find "$target/skills" "$target/agents" -name .DS_Store -delete
 printf '%s\n' "$merged" >"$target/settings.json.tmp"
 mv "$target/settings.json.tmp" "$target/settings.json"
 cp "$repo_dir/settings.json" "$installed_settings"
+
+# `enabledPlugins` only enables, so every plugin it turns on is installed here; both commands succeed when already done.
+command -v claude >/dev/null 2>&1 || { echo "claude is not on PATH, so plugins were not installed. Install Claude Code and rerun." >&2; exit 1; }
+claude plugin marketplace add anthropics/claude-plugins-official
+jq -r '.enabledPlugins // {} | to_entries[] | select(.value == true) | .key' "$repo_dir/settings.json" | while IFS= read -r plugin; do
+  claude plugin install "$plugin"
+done
 
 echo "installed into $target (backup: $backup)"
 echo "verify in a repo: /context  /hooks  /permissions"
