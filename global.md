@@ -59,7 +59,7 @@ The deliverable is the smallest change that does exactly what was asked and is v
 - Dependencies point one way: UI depends on domain, domain on data access, never the reverse. A circular import is a design error.
 - A data contract is defined once, at the boundary it crosses, and imported everywhere else.
 - One way to do each thing. Use the dominant existing pattern and say so; never introduce a third.
-- A concept lives in one place. When a change would touch the same concept in three files, say so in the reply; consolidating it is its own task, never a side effect of this one.
+- A concept lives in one place. Logic this task adds goes in one place even when three or more files use it. When existing code already repeats a concept in three files, say so in the reply; consolidating existing code is its own task, never a side effect of this one.
 - Small and deletable beats indirection.
 
 ## Security

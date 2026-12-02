@@ -3,8 +3,9 @@
 # Changed files are every Edit/Write recorded by post-edit-check.sh, plus every file in the launch repo whose uncommitted
 # state differs from the snapshot turn-start.sh took at the prompt, so shell edits count too.
 # Lint and format run through post-edit-check.sh for each changed JS/TS file. Typecheck runs once per repo: a `typecheck` script in the launch directory wins, then one at the repo root, else tsc per nearest tsconfig.json.
-# Budget: more than 150 lines added, or 3 or more new files, blocks the stop once with an order to delete or justify every addition. Removed lines and lockfiles never count.
+# Budget: more than 150 lines added, more than 8 files touched, or 3 or more new files, blocks the stop once with an order to delete or justify every addition. Removed lines and lockfiles never count.
 # Blocking the stop is what makes the deletion pass happen.
+# Slop scan: the lines this turn's files add compared with HEAD are checked for what the rules forbid and for new structure to justify; it also blocks once per turn.
 # Exit 2 blocks the stop and feeds stderr to Claude. At most two blocks per turn, so a fix round is re-checked and nothing loops.
 # To add a language: one case branch in post-edit-check.sh and one typecheck function here.
 set -u
@@ -18,7 +19,9 @@ marker="$tmp/claude-edits-${session_id}"
 snapshot="$tmp/claude-turn-start-${session_id}"
 blocks_file="$tmp/claude-stop-blocks-${session_id}"
 budget_fired="$tmp/claude-stop-budget-${session_id}"
+slop_fired="$tmp/claude-stop-slop-${session_id}"
 line_budget=150
+file_budget=8
 new_file_budget=3
 hooks_dir=$(cd "$(dirname "$0")" && pwd)
 
@@ -26,7 +29,7 @@ blocks=0
 if [ "$(jq -r '.stop_hook_active // false' <<<"$input")" = "true" ]; then
   blocks=$(cat "$blocks_file" 2>/dev/null || printf 0)
 else
-  rm -f "$budget_fired"
+  rm -f "$budget_fired" "$slop_fired"
 fi
 if [ "$blocks" -ge 2 ]; then
   rm -f "$marker" "$blocks_file" "$snapshot"
@@ -188,10 +191,53 @@ done
 # The budget blocks once per turn, at the first stop that is over it. Lockfiles change only through the package manager and never count.
 if [ ! -f "$budget_fired" ]; then
   read -r lines new_files files < <(printf '%s\n' "$changes" | awk -F'\t' '$3 !~ /(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|Cargo\.lock|go\.sum|uv\.lock|poetry\.lock)$/ { lines += $1; new += $2; files++ } END { print lines + 0, new + 0, files + 0 }')
-  if [ "$lines" -gt "$line_budget" ] || [ "$new_files" -ge "$new_file_budget" ]; then
+  if [ "$lines" -gt "$line_budget" ] || [ "$files" -gt "$file_budget" ] || [ "$new_files" -ge "$new_file_budget" ]; then
     : >"$budget_fired"
     failed=1
-    message="${message}This turn added $lines lines across $files files, $new_files of them new. The budget is $line_budget added lines and fewer than $new_file_budget new files. Read \`git diff\` and the new files. Delete everything the task does not need: every file, abstraction, option, fallback, defensive check, comment, and reformatted line without a requirement behind it. Where the same logic repeats in three or more places, replace the copies with one shared function. Each new thing you keep gets one line in your reply naming the requirement that needs it. Then stop again."$'\n'
+    message="${message}This turn added $lines lines across $files files, $new_files of them new. The budget is $line_budget added lines, $file_budget files, and fewer than $new_file_budget new files. Read \`git diff\` and the new files. Delete everything the task does not need: every file, abstraction, option, fallback, defensive check, comment, and reformatted line without a requirement behind it. Where the same logic repeats in three or more places, replace the copies with one shared function. Each new thing you keep gets one line in your reply naming the requirement that needs it. Then stop again."$'\n'
+  fi
+fi
+
+# Prints the turn's diff lines for one file, "+" for added and "-" for removed; a new file is all added.
+diff_lines() {
+  if [ "$2" = "1" ]; then
+    sed 's/^/+/' "$1"
+    return
+  fi
+  git -C "$(dirname "$1")" diff -U0 HEAD -- "$1" 2>/dev/null | grep -E '^[+-]' | grep -vE '^(\+\+\+|---) '
+}
+
+if [ ! -f "$slop_fired" ]; then
+  forbidden=""
+  structure=""
+  while IFS=$'\t' read -r _ new path; do
+    [ -f "$path" ] || continue
+    case "$path" in *package-lock.json | *pnpm-lock.yaml | *yarn.lock | *bun.lock | *bun.lockb | *Cargo.lock | *go.sum | *uv.lock | *poetry.lock) continue ;; esac
+    file_diff=$(diff_lines "$path" "$new")
+    added=$(printf '%s\n' "$file_diff" | sed -n 's/^+//p')
+    hits=$(
+      printf '%s\n' "$added" | LC_ALL=C grep -E "[^ -~$(printf '\t')]|catch *(\([^)]*\))? *\{ *\}|console\.(log|debug)\(|(eslint|oxlint)-disable|biome-ignore|@ts-(ignore|expect-error|nocheck)|(as|:) any([^A-Za-z0-9_]|$)|\.(only|skip)\("
+      printf '%s\n' "$added" | grep -iE '^[[:space:]]*(//|#|/?\*)[[:space:]]*(added|updated|changed|fixed|removed|moved|previously|no longer|now (uses|returns|handles|calls))([^a-z]|$)'
+    )
+    [ -n "$hits" ] && forbidden="${forbidden}$(printf '%s\n' "$hits" | awk '!seen[$0]++' | cut -c1-120 | sed "s|^|$path: |")"$'\n'
+    removed_assertions=$(printf '%s\n' "$file_diff" | grep -cE '^-.*(expect\(|assert)')
+    added_assertions=$(printf '%s\n' "$file_diff" | grep -cE '^\+.*(expect\(|assert)')
+    if [ "$removed_assertions" -gt "$added_assertions" ]; then
+      forbidden="${forbidden}${path}: $((removed_assertions - added_assertions)) more assertions removed than added"$'\n'
+    fi
+    case "${path##*.}" in ts | tsx | mts | cts | js | jsx | mjs | cjs) ;; *) continue ;; esac
+    declarations=$(printf '%s\n' "$added" | grep -E '^[[:space:]]*(export[[:space:]]+)?(default[[:space:]]+)?(abstract[[:space:]]+)?(class|interface|enum|type[[:space:]]+[A-Za-z_]+.*=)|^[[:space:]]*export[[:space:]]+(default[[:space:]]+)?(async[[:space:]]+)?(function|const)|try[[:space:]]*\{')
+    [ -n "$declarations" ] && structure="${structure}$(printf '%s\n' "$declarations" | cut -c1-120 | sed "s|^|$path: |")"$'\n'
+  done <<<"$changes"
+  if [ -n "$forbidden" ] || [ -n "$structure" ]; then
+    : >"$slop_fired"
+    failed=1
+  fi
+  if [ -n "$forbidden" ]; then
+    message="${message}These changes break the rules: non-ASCII, an empty catch, debug output, a suppressed lint or type error, \`any\`, a focused or skipped test, a comment narrating the change, or a removed assertion. Fix each one; keep one only if it is required, and say why in one line:"$'\n'"$(printf '%s' "$forbidden" | head -n 40)"$'\n'
+  fi
+  if [ -n "$structure" ]; then
+    message="${message}This turn added new structure. Inline or delete each one the task works without; the simplest code that works wins. Each one you keep gets one line in your reply naming the requirement that needs it:"$'\n'"$(printf '%s' "$structure" | head -n 40)"$'\n'
   fi
 fi
 
