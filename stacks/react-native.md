@@ -25,7 +25,7 @@ The repo's existing way of doing each of these wins; these apply where it has no
 ## Lists
 
 - `FlashList` for any list that can grow: no size estimates, `keyExtractor` always, `getItemType` for mixed rows, `useRecyclingState` for per-item state, no `key` prop inside `renderItem`. `maintainVisibleContentPosition` is on by default; disable it when rows reorder.
-- Legend List for chat and bidirectional infinite scroll, without `inverted` tricks.
+- Chat and bidirectional infinite scroll use Legend List where the repo has it, without `inverted` tricks; adding it is a plan decision.
 - `FlatList` only inside an existing list the task does not replace; then `keyExtractor`, memoized rows, `getItemLayout` for fixed heights. `removeClippedSubviews` can hide content on iOS.
 - Never a `ScrollView` with mapped children beyond a screen of rows.
 
@@ -36,7 +36,7 @@ The repo's existing way of doing each of these wins; these apply where it has no
 - Back to React through `scheduleOnRN`, or `runOnJS` where the installed Reanimated lacks it; the function it calls is defined in React scope.
 - Layout animation builders are created outside the component or in `useMemo`.
 - Gesture Handler: hook gestures (`usePanGesture`, `useTapGesture`) composed with `useSimultaneousGestures` and friends; `GestureHandlerRootView` sits at the app root.
-- `enableFreeze()` from `react-native-screens` at startup so blurred screens stop rendering.
+- A task that creates the app entry calls `enableFreeze()` from `react-native-screens` there, so blurred screens stop rendering.
 
 ## Data and storage
 
@@ -57,7 +57,7 @@ The repo's existing way of doing each of these wins; these apply where it has no
 - 16 ms per frame. Nothing heavy on the JS thread during interaction: parsing, chart transforms, and crypto that a release-build measurement shows over budget move to a worklet, a worker, or native.
 - Measure on a release build with React Native DevTools, never on dev. `console.log` is stripped from production bundles.
 - Screens load lazily, `inlineRequires` stays on, no module-level side effects. Check bundle growth with Expo Atlas when adding a dependency.
-- React Compiler on (`experiments.reactCompiler`); with it, no manual `memo` or `useMemo`.
+- With React Compiler enabled (`experiments.reactCompiler`), no manual `memo` or `useMemo`.
 - Uncontrolled `TextInput` for fast typing; controlled only when every keystroke must drive state.
 
 ## Accessibility
