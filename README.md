@@ -19,7 +19,7 @@ Rerun after every pull or edit.
 ## What loads when
 
 - `global.md`, installed as `~/.claude/CLAUDE.md`: every session, every machine. Judgement rules only, under 100 lines.
-- `rules/*.md`: when Claude touches a matching file (`paths` in the frontmatter). JavaScript and TypeScript, TypeScript types, React, tests, accessibility, security.
+- `rules/*.md`: when Claude touches a matching file (`paths` in the frontmatter). JavaScript and TypeScript, TypeScript types, React, tests, accessibility, web platform, security.
 - `stacks/*.md`: at session start, chosen from `package.json` dependencies, because a `.tsx` screen and a `.tsx` web component look the same. React Native, Next.js, React Router, NestJS, TanStack. In a monorepo every workspace's dependencies count, so a repo with a web app and a mobile app loads both.
 - `hooks/`: deterministic. Snapshot the repo at each prompt, and when the turn ends lint, format, and typecheck everything the turn changed by any tool and hold it to a budget of 150 added lines and fewer than 3 new files (over it, the turn cannot end until every addition is deleted or justified). Block env and credential files, lockfiles, settings files, and every git command that stages, stashes, commits, or pushes, prompt before migrations and writes outside the working directories, inject the repo context at start.
 - Skills with `disable-model-invocation: true` cost nothing until you type them.
@@ -47,7 +47,7 @@ Env files, lockfiles, anything under `.git/`, and Claude Code settings files sta
 In a TypeScript repo, run `claude`:
 
 - `/context`: `~/.claude/CLAUDE.md` listed; no rule files yet.
-- Have Claude read a `.tsx`; `/context` again: the javascript, typescript, react, and accessibility rules are listed.
+- Have Claude read a `.tsx`; `/context` again: the javascript, typescript, react, accessibility, and web platform rules are listed.
 - `/hooks`: SessionStart (two), UserPromptSubmit, PreToolUse (two), PostToolUse, Stop, SessionEnd, DirectoryAdded under User settings. `/permissions`: allow and ask lists.
 - `/` shows `ac`, `audit`, `continue`, `debug`, `design`, `design-doc`, `handoff`, `log`, `map`, `note`, `pr`, `review`.
 - Ask for an unused variable in a `.ts` file: Claude receives the lint output and removes it.

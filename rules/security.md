@@ -1,7 +1,7 @@
 ---
 paths:
-  - "**/*{[Aa]uth,[Ss]ession,[Tt]oken,[Cc]ookie,[Ll]ogin,[Ss]ign[Ii]n,[Jj][Ww][Tt],[Pp]assword,[Cc]redential,[Mm]iddleware,[Gg]uard,[Pp]roxy}*"
-  - "**/*{[Aa]uth,[Ss]ession,[Tt]oken,[Cc]ookie,[Ll]ogin,[Ss]ign[Ii]n,[Jj][Ww][Tt],[Pp]assword,[Cc]redential,[Mm]iddleware,[Gg]uard,[Pp]roxy}*/**"
+  - "**/*{[Aa]uth,[Ss]ession,[Tt]oken,[Cc]ookie,[Ll]ogin,[Ss]ign[Ii]n,[Jj][Ww][Tt],[Pp]assword,[Cc]redential,[Mm]iddleware,[Gg]uard,[Pp]roxy,[Pp]asskey,[Ww]eb[Aa]uthn}*"
+  - "**/*{[Aa]uth,[Ss]ession,[Tt]oken,[Cc]ookie,[Ll]ogin,[Ss]ign[Ii]n,[Jj][Ww][Tt],[Pp]assword,[Cc]redential,[Mm]iddleware,[Gg]uard,[Pp]roxy,[Pp]asskey,[Ww]eb[Aa]uthn}*/**"
 ---
 
 # Security (auth, sessions, tokens)
@@ -18,3 +18,4 @@ The repo's existing auth library and session handling win; never hand-roll what 
 - Secrets, tokens, and signatures are compared with `crypto.timingSafeEqual`, never `===`.
 - Tokens, ids, and codes that must be unguessable come from `crypto.randomUUID` or `crypto.getRandomValues`, never `Math.random`.
 - Login, signup, and reset responses do not reveal whether an account exists.
+- Passkeys: `PublicKeyCredential.parseCreationOptionsFromJSON()`, `parseRequestOptionsFromJSON()`, and `credential.toJSON()`, never hand-rolled Base64URL. `getClientCapabilities()` before rendering passkey UI, `signalUnknownCredential()` when the server rejects a credential id, an `AbortSignal` on every request, and `uiMode: "immediate"`, not `mediation: "immediate"`.
