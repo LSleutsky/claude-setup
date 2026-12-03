@@ -31,8 +31,8 @@ if (( n )); then
   for i in 0 1 2 3 4; do if (( i < n )); then s+="$YEL${bars[i]}"; else s+="$DIM${bars[i]}$UND"; fi; done
   seg+=" $s$WHT"
 fi
-[[ $fast == true ]] && seg+=" $YEL$WHT"
-[[ $think == true ]] && seg+=" $YEL$WHT"
+[[ $fast == true ]] && seg+=" ${YEL}$WHT"
+[[ $think == true ]] && seg+=" ${YEL}$WHT"
 [[ -n $vim ]] && seg+="  ${vim:0:1}"
 parts=("$(pill 30 "$seg")")
 [[ -n $sname ]] && parts+=("$(pill 240 " $sname")")
@@ -43,13 +43,13 @@ if [[ -n $branch ]]; then
   seg+="  $branch"
   [[ -n $wt ]] && seg+="  $wt"
   read -r behind ahead < <(git --no-optional-locks -C "$dir" rev-list --left-right --count '@{u}...HEAD' 2>/dev/null)
-  (( ahead )) && seg+=" $GRN↑$ahead$WHT"
-  (( behind )) && seg+=" $RED↓$behind$WHT"
+  (( ahead )) && seg+=" ${GRN}↑$ahead$WHT"
+  (( behind )) && seg+=" ${RED}↓$behind$WHT"
   read -r modified untracked < <(git --no-optional-locks -C "$dir" status --porcelain 2>/dev/null |
     awk '{ x = substr($0, 1, 1); y = substr($0, 2, 1); if (x == "?") u++; else if (x != " " || y != " ") m++ }
          END { print m + 0, u + 0 }')
-  (( modified )) && seg+=" $YEL✚$modified$WHT"
-  (( untracked )) && seg+=" $GRY…$untracked$WHT"
+  (( modified )) && seg+=" ${YEL}✚$modified$WHT"
+  (( untracked )) && seg+=" ${GRY}…$untracked$WHT"
 fi
 parts+=("$(pill 25 "$seg")")
 
@@ -63,10 +63,10 @@ printf -v a "%${full}s"; printf -v b "%$(( 10 - full - (part > 0) ))s"
 seg="$(printf '\e[38;5;%sm' "${hue[pct / 10]}")${a// /█}${eighths[part]}$DIM${b// /░}$UND$WHT $pct%"
 parts+=("$(pill 236 "$seg")")
 
-parts+=("$(pill 236 "$GRY $(hm "$dur")$WHT")")
+parts+=("$(pill 236 "${GRY} $(hm "$dur")$WHT")")
 
-[[ -n $h5 ]] && parts+=("$(pill 236 " $(col "$h5")$h5%$WHT $GRY↻ $(left "$h5r")$WHT")")
-[[ -n $d7 ]] && parts+=("$(pill 236 " $(col "$d7")$d7%$WHT $GRY↻ $(left "$d7r")$WHT")")
+[[ -n $h5 ]] && parts+=("$(pill 236 " $(col "$h5")$h5%$WHT ${GRY}↻ $(left "$h5r")$WHT")")
+[[ -n $d7 ]] && parts+=("$(pill 236 " $(col "$d7")$d7%$WHT ${GRY}↻ $(left "$d7r")$WHT")")
 
 out=""; for p in "${parts[@]}"; do out+="${out:+ }$p"; done
 printf '%s\n' "$out"
