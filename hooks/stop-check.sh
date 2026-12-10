@@ -5,7 +5,7 @@
 # Lint and format run through post-edit-check.sh for each changed JS/TS file. Typecheck runs once per repo: a `typecheck` script in the launch directory wins, then one at the repo root, else tsc per nearest tsconfig.json.
 # Budget: more than 150 lines added, more than 8 files touched, or 3 or more new files, blocks the stop once with an order to delete or justify every addition. Removed lines and lockfiles never count.
 # Blocking the stop is what makes the deletion pass happen.
-# Slop scan: the lines this turn's files add compared with HEAD are checked for what the rules forbid and for new structure to justify; it also blocks once per turn.
+# Slop scan: the lines this turn's files add compared with HEAD are checked for what the rules forbid and, in a turn over budget, for new structure to justify; it also blocks once per turn.
 # Exit 2 blocks the stop and feeds stderr to Claude. At most two blocks per turn, so a fix round is re-checked and nothing loops.
 # To add a language: one case branch in post-edit-check.sh and one typecheck function here.
 set -u
@@ -189,12 +189,14 @@ for root in $(printf '%s' "$located" | cut -f1 | sort -u); do
 done
 
 # The budget blocks once per turn, at the first stop that is over it. Lockfiles change only through the package manager and never count.
+over_budget=0
 if [ ! -f "$budget_fired" ]; then
   read -r lines new_files files < <(printf '%s\n' "$changes" | awk -F'\t' '$3 !~ /(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|Cargo\.lock|go\.sum|uv\.lock|poetry\.lock)$/ { lines += $1; new += $2; files++ } END { print lines + 0, new + 0, files + 0 }')
   if [ "$lines" -gt "$line_budget" ] || [ "$files" -gt "$file_budget" ] || [ "$new_files" -ge "$new_file_budget" ]; then
     : >"$budget_fired"
+    over_budget=1
     failed=1
-    message="${message}This turn added $lines lines across $files files, $new_files of them new. The budget is $line_budget added lines, $file_budget files, and fewer than $new_file_budget new files. Read \`git diff\` and the new files. Delete everything the task does not need: every file, abstraction, option, fallback, defensive check, comment, and reformatted line without a requirement behind it. Where the same logic repeats in three or more places, replace the copies with one shared function. Each new thing you keep gets one line in your reply naming the requirement that needs it. Then stop again."$'\n'
+    message="${message}This turn added $lines lines across $files files, $new_files of them new. The budget is $line_budget added lines, $file_budget files, and fewer than $new_file_budget new files. Read \`git diff\` and the new files. Delete everything the task does not need: every file, abstraction, option, fallback, defensive check, comment, and reformatted line without a requirement behind it. Each new thing you keep gets one line in your reply naming the requirement that needs it. Then stop again."$'\n'
   fi
 fi
 
@@ -229,6 +231,8 @@ if [ ! -f "$slop_fired" ]; then
     if [ "$removed_assertions" -gt "$added_assertions" ]; then
       forbidden="${forbidden}${path}: $((removed_assertions - added_assertions)) more assertions removed than added"$'\n'
     fi
+    # New structure is only listed in a turn over budget; a small turn with one new export is left to the reviewer.
+    [ "$over_budget" -eq 1 ] || continue
     case "${path##*.}" in ts | tsx | mts | cts | js | jsx | mjs | cjs) ;; *) continue ;; esac
     declarations=$(printf '%s\n' "$added" | grep -E '^[[:space:]]*(export[[:space:]]+)?(default[[:space:]]+)?(abstract[[:space:]]+)?(class|interface|enum|type[[:space:]]+[A-Za-z_]+.*=)|^[[:space:]]*export[[:space:]]+(default[[:space:]]+)?(async[[:space:]]+)?(function|const)|try[[:space:]]*\{')
     [ -n "$declarations" ] && structure="${structure}$(printf '%s\n' "$declarations" | cut -c1-120 | sed "s|^|$path: |")"$'\n'

@@ -30,7 +30,7 @@ The repo's existing idioms, formatter, and linter win. Where they are silent, th
 
 ## Naming
 
-- Every name says what the thing is or does: `minWithdrawalAmount`, `isSubmitting`, `fetchParticipants`, `participantsById`. Never `data`, `item`, `val`, `temp`, `res`, `obj`, `arr`, or a single letter outside an index loop.
+- Every name says what the thing is or does: `minWithdrawalAmount`, `isSubmitting`, `fetchParticipants`, `participantsById`. Generic names (`data`, `item`, `val`, `temp`, `res`, `obj`, `arr`, a single letter) only where nothing more specific is true, such as a short callback over one obvious collection.
 - Booleans read as questions: `is`, `has`, `can`, `should`.
 - Functions start with a verb. Handlers are `handleX` inside a component and `onX` as a prop.
 - `find` returns a value that may be absent; `get` returns one that must exist.

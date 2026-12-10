@@ -2,6 +2,7 @@
 name: ac
 description: Implement acceptance criteria in reviewed phases, or resume from a Continue or Handoff document. Manual only.
 disable-model-invocation: true
+effort: high
 argument-hint: "[ABC-123 ticket:] <acceptance criteria, or a pasted Continue or Handoff document>"
 ---
 

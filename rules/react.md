@@ -30,7 +30,7 @@ The repo's existing way of doing each of these wins; these apply where it has no
 
 ## Performance
 
-- Keys are stable ids from the data, unique among siblings, never the index, never generated during render.
+- Keys are stable ids from the data, unique among siblings, never generated during render. The index only for a static list that never reorders, filters, or inserts.
 - A route or heavy component you add (charts, editors, anything with a large dependency) loads lazily; existing imports stay as they are.
 - `memo`, `useMemo`, `useCallback` only when a measurement (Profiler or `console.time` on a production build) shows the cost, or when the value is a dependency that must stay stable. With React Compiler enabled, never add them; leave existing ones alone.
 - `useTransition` or `useDeferredValue` keep the current UI visible during slow updates; a deferred child must be memoized or the deferral does nothing.

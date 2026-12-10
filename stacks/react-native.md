@@ -36,7 +36,6 @@ The repo's existing way of doing each of these wins; these apply where it has no
 - Back to React through `scheduleOnRN`, or `runOnJS` where the installed Reanimated lacks it; the function it calls is defined in React scope.
 - Layout animation builders are created outside the component or in `useMemo`.
 - Gesture Handler: hook gestures (`usePanGesture`, `useTapGesture`) composed with `useSimultaneousGestures` and friends; `GestureHandlerRootView` sits at the app root.
-- A task that creates the app entry calls `enableFreeze()` from `react-native-screens` there, so blurred screens stop rendering.
 
 ## Data and storage
 

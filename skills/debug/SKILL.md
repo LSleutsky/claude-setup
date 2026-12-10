@@ -2,6 +2,7 @@
 name: debug
 description: Fix a bug by sequence, not by guessing. Manual only.
 disable-model-invocation: true
+effort: high
 argument-hint: <the symptom, with the trace or the file if known>
 ---
 
