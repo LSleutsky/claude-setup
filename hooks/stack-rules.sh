@@ -30,6 +30,7 @@ has next && selected+=(nextjs)
 has @nestjs/core && selected+=(nestjs)
 { has @tanstack/react-router || has @tanstack/react-start; } && selected+=(tanstack-router)
 has @tanstack/react-query && selected+=(tanstack-query)
+has tailwindcss && selected+=(tailwind)
 [ "${#selected[@]}" -gt 0 ] || exit 0
 
 printf 'Framework rules for this repo, chosen from its package.json dependencies. Like a rule file, they constrain the code you write and are never a reason to change untouched code:\n\n'

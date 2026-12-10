@@ -219,10 +219,13 @@ if [ ! -f "$slop_fired" ]; then
     added=$(printf '%s\n' "$file_diff" | sed -n 's/^+//p')
     js_only=""
     case "${path##*.}" in ts | tsx | mts | cts | js | jsx | mjs | cjs) js_only='|console\.(log|debug)\(|(as|:) any([^A-Za-z0-9_]|$)|(describe|it|test)\.(only|skip)\(' ;; esac
+    # Tailwind utilities removed in v4 and already deprecated in v3, so they are wrong at either version.
+    tailwind_only=""
+    case "${path##*.}" in ts | tsx | mts | cts | js | jsx | mjs | cjs | html | vue | svelte | astro | css | scss) tailwind_only='|(^|[^A-Za-z0-9_-])((bg|text|border|divide|ring|placeholder)-opacity-[0-9[(]|flex-(shrink|grow)(-[0-9[(]|[[:space:]"'"'"'`!]|$)|overflow-ellipsis|decoration-(slice|clone))' ;; esac
     code_only=""
     case "${path##*.}" in md | mdx | txt) ;; *) code_only='|^[[:space:]]*(//|#)[[:space:]]*(const|let|var|return|import|export|function|def|fn|if|for|await|class)([^A-Za-z0-9_].*)?([;{][[:space:]]*$| = )|(TODO|FIXME|XXX)([^A-Za-z]|$)' ;; esac
     hits=$(
-      printf '%s\n' "$added" | LC_ALL=C grep -E "[^ -~$(printf '\t')]|catch *(\([^)]*\))? *\{ *\}|(eslint|oxlint)-disable|biome-ignore|@ts-(ignore|expect-error|nocheck)${js_only}${code_only}"
+      printf '%s\n' "$added" | LC_ALL=C grep -E "[^ -~$(printf '\t')]|catch *(\([^)]*\))? *\{ *\}|(eslint|oxlint)-disable|biome-ignore|@ts-(ignore|expect-error|nocheck)${js_only}${tailwind_only}${code_only}"
       printf '%s\n' "$added" | grep -iE '^[[:space:]]*(//|#|/?\*)[[:space:]]*(added|updated|changed|fixed|removed|moved|previously|no longer|now (uses|returns|handles|calls))([^a-z]|$)'
     )
     [ -n "$hits" ] && forbidden="${forbidden}$(printf '%s\n' "$hits" | awk '!seen[$0]++' | cut -c1-120 | sed "s|^|$path: |")"$'\n'
@@ -242,7 +245,7 @@ if [ ! -f "$slop_fired" ]; then
     failed=1
   fi
   if [ -n "$forbidden" ]; then
-    message="${message}These changes break the rules: non-ASCII, an empty catch, debug output, a suppressed lint or type error, \`any\`, a focused or skipped test, a comment narrating the change, commented-out code, a new TODO, FIXME, or XXX, or a removed assertion. Fix each one; keep one only if it is required, and say why in one line:"$'\n'"$(printf '%s' "$forbidden" | head -n 40)"$'\n'
+    message="${message}These changes break the rules: non-ASCII, an empty catch, debug output, a suppressed lint or type error, \`any\`, a focused or skipped test, a comment narrating the change, commented-out code, a new TODO, FIXME, or XXX, a Tailwind class removed in v4, or a removed assertion. Fix each one; keep one only if it is required, and say why in one line:"$'\n'"$(printf '%s' "$forbidden" | head -n 40)"$'\n'
   fi
   if [ -n "$structure" ]; then
     message="${message}This turn added new structure. Inline or delete each one the task works without; the simplest code that works wins. Each one you keep gets one line in your reply naming the requirement that needs it:"$'\n'"$(printf '%s' "$structure" | head -n 40)"$'\n'
