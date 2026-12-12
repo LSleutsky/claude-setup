@@ -10,7 +10,9 @@ scratchpad_dir=$(jq -r '.scratchpad_dir // empty' <<<"$input")
 [ -n "$session_id" ] || exit 0
 
 rm -f "${TMPDIR:-/tmp}"/claude-*-"${session_id}"
-# Only the documented shape <tmp>/claude-<uid>/<project>/<session>/scratchpad earns an rm -rf of its session directory.
+# Only two shapes earn an rm -rf. The documented one, <tmp>/claude-<uid>/<project>/<session>/scratchpad, loses its session directory.
+# The one Claude Code 2.1.346 uses, <tmp>/claude-<uid>/s/<id>/scratchpad, loses that directory and <tmp>/claude-<uid>/<project>/<session>, which holds task output.
 case "$scratchpad_dir" in
   */claude-*/*/"$session_id"/scratchpad) rm -rf "${scratchpad_dir%/scratchpad}" ;;
+  */claude-*/s/*/scratchpad) rm -rf "${scratchpad_dir%/scratchpad}" "${scratchpad_dir%/s/*/scratchpad}"/*/"$session_id" ;;
 esac

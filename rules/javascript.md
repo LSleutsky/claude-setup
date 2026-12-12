@@ -30,7 +30,7 @@ The repo's existing idioms, formatter, and linter win. Where they are silent, th
 
 ## Naming
 
-- Every name says what the thing is or does: `minWithdrawalAmount`, `isSubmitting`, `fetchParticipants`, `participantsById`. Generic names (`data`, `item`, `val`, `temp`, `res`, `obj`, `arr`, a single letter) only where nothing more specific is true, such as a short callback over one obvious collection.
+- Generic names (`data`, `item`, `val`, `temp`, `res`, `obj`, `arr`, a single letter) only where nothing more specific is true, such as a short callback over one obvious collection.
 - Booleans read as questions: `is`, `has`, `can`, `should`.
 - Functions start with a verb. Handlers are `handleX` inside a component and `onX` as a prop.
 - `find` returns a value that may be absent; `get` returns one that must exist.
@@ -45,9 +45,8 @@ The repo's existing idioms, formatter, and linter win. Where they are silent, th
 - An exported function you create with more than three parameters takes one object parameter instead. A boolean parameter that switches what the function does becomes a literal union; a boolean that is the value itself (`setMuted(isMuted)`) stays. Callbacks and functions whose signature a library or API dictates keep that signature. Existing signatures stay as they are.
 - Never mutate a parameter; return a new value.
 - ESM modules. Nothing runs at import time beyond definitions.
-- Built-ins over helper packages: `Array.prototype.at`, `structuredClone`, `Object.groupBy`, `Intl`, `URL`, `AbortController`. No dependency for one function.
-- No `eval`, `new Function`, `with`, `arguments`, or prototype mutation.
-- `console.log` does not ship. Existing `console.info` and `console.error` are intentional; keep them.
+- No dependency for one function.
+- No `new Function`, `with`, `arguments`, or prototype mutation.
 
 ## Conventions
 

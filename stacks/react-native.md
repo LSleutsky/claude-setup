@@ -5,7 +5,7 @@ The repo's existing way of doing each of these wins; these apply where it has no
 ## Structure
 
 - Expo Router: the root `_layout.tsx` owns providers, fonts, and splash; each `_layout` owns one navigator; nest navigators only when the UI needs it. Screens never import the navigator.
-- Follow the repo's layout. When creating a new area where the repo has no pattern, use feature folders as in the React rules: `features/<name>/` holds a feature's components, hooks, api calls, and types. Route files in `app/` compose them. It starts with the files the task needs, usually one; no hooks, api, or types file until there is code that needs it.
+- A new area uses feature folders as in the React rules. Route files in `app/` compose them.
 - `useLocalSearchParams`, not `useGlobalSearchParams` (it re-renders every background screen). Never name a param `screen`, `params`, `initial`, or `state`.
 - `Stack.Protected` and `Tabs.Protected` gate navigation only; authorization is checked on the server.
 - `<Link href>` for navigation, `router.*` only for conditional logic, typed routes on, never string-built paths.
@@ -39,7 +39,6 @@ The repo's existing way of doing each of these wins; these apply where it has no
 
 ## Data and storage
 
-- Server state through the repo's query library, same rules as React. Client state in the repo's store.
 - Secrets and tokens in `expo-secure-store` only, values under 2 KB. Never in MMKV, AsyncStorage, or `EXPO_PUBLIC_` variables.
 - MMKV for hot synchronous reads (settings, flags, small caches). `expo-sqlite` for anything relational or large. AsyncStorage is unencrypted and slow; do not add it.
 - Native streams (BLE, sensors, location) subscribe in one place and unsubscribe on cleanup; a listener that outlives its screen is a bug.
@@ -56,7 +55,6 @@ The repo's existing way of doing each of these wins; these apply where it has no
 - 16 ms per frame. Nothing heavy on the JS thread during interaction: parsing, chart transforms, and crypto that a release-build measurement shows over budget move to a worklet, a worker, or native.
 - Measure on a release build with React Native DevTools, never on dev. `console.log` is stripped from production bundles.
 - Screens load lazily, `inlineRequires` stays on, no module-level side effects. Check bundle growth with Expo Atlas when adding a dependency.
-- With React Compiler enabled (`experiments.reactCompiler`), no manual `memo` or `useMemo`.
 - Uncontrolled `TextInput` for fast typing; controlled only when every keystroke must drive state.
 
 ## Accessibility
@@ -68,5 +66,5 @@ The repo's existing way of doing each of these wins; these apply where it has no
 
 ## Testing
 
-- React Native Testing Library: `*ByRole` with a name, `*ByLabelText`, then `*ByText`; `userEvent` with fake timers for press; no snapshots.
+- React Native Testing Library: `userEvent` with fake timers for press.
 - End-to-end through Maestro on a development build, with `testID` as the selector.

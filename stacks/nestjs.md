@@ -6,9 +6,8 @@
 - Modules declare exactly what they provide and export. `forwardRef` is a design smell: name the cycle in the plan before using it.
 - Data access lives in a service. No queries in controllers, guards, or interceptors.
 - Add a guard, interceptor, pipe, or filter only when the task needs one.
-- Throw Nest `HttpException` subclasses. Stack traces and internals never reach the client.
-- Read `process.env` in one place; use `ConfigService` where the repo already has it.
+- Throw Nest `HttpException` subclasses.
+- Use `ConfigService` where the repo already has it.
 - Return plain objects; add a response DTO only when a field must be hidden or reshaped. Never return secrets or internal fields.
-- Independent async calls run with `Promise.all`. Nothing synchronous that blocks the event loop (file reads, crypto, large JSON) in a request path.
+- Nothing synchronous that blocks the event loop (file reads, crypto, large JSON) in a request path.
 - Logging through Nest `Logger` with the class as context. Never `console`.
-- Every new endpoint states its auth guard in the plan. An unguarded endpoint is a question, not a default.

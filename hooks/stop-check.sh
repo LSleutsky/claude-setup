@@ -3,7 +3,7 @@
 # Changed files are every Edit/Write recorded by post-edit-check.sh, plus every file in the launch repo whose uncommitted
 # state differs from the snapshot turn-start.sh took at the prompt, so shell edits count too.
 # Lint and format run through post-edit-check.sh for each changed JS/TS file. Typecheck runs once per repo: a `typecheck` script in the launch directory wins, then one at the repo root, else tsc per nearest tsconfig.json.
-# Budget: more than 150 lines added, more than 8 files touched, or 3 or more new files, blocks the stop once with an order to delete or justify every addition. Removed lines and lockfiles never count.
+# Budget: more than 150 lines added, more than 8 files touched, or 3 or more new files, blocks the stop once with an order to delete or justify every addition. Removed lines and lockfiles never count; a binary file and a file only moved add no lines.
 # Blocking the stop is what makes the deletion pass happen.
 # Slop scan: the lines this turn's files add compared with HEAD are checked for what the rules forbid and, in a turn over budget, for new structure to justify; it also blocks once per turn.
 # Exit 2 blocks the stop and feeds stderr to Claude. At most two blocks per turn, so a fix round is re-checked and nothing loops.
@@ -44,7 +44,7 @@ changes_since_snapshot() {
   {
     git -C "$project_root" diff --numstat HEAD -- 2>/dev/null
     git -C "$project_root" ls-files --others --exclude-standard | while IFS= read -r path; do
-      printf 'U\t%s\t%s\n' "$(wc -l <"$project_root/$path" 2>/dev/null | tr -d ' ')" "$path"
+      printf 'U\t%s\t%s\n' "$(grep -Ic '' "$project_root/$path" 2>/dev/null)" "$path"
     done
   } | awk -F'\t' -v OFS='\t' -v root="$project_root" '
     function num(value) { return value ~ /^[0-9]+$/ ? value + 0 : 0 }
@@ -69,7 +69,7 @@ change_for_recorded_edit() {
     case "$added" in *[!0-9]* | '') added=0 ;; esac
     printf '%s\t0\t%s\n' "$added" "$path"
   else
-    printf '%s\t1\t%s\n' "$(wc -l <"$path" 2>/dev/null | tr -d ' ' || printf 0)" "$path"
+    printf '%s\t1\t%s\n' "$(grep -Ic '' "$path" 2>/dev/null)" "$path"
   fi
 }
 
@@ -95,6 +95,18 @@ changes=$(printf '%s\n' "$changes" | awk -F'\t' 'NF == 3 && !seen[$3]++')
 if [ -z "$changes" ]; then
   rm -f "$marker" "$blocks_file" "$snapshot"
   exit 0
+fi
+
+# A new file identical to a tracked file deleted since HEAD was moved with `mv`, so it adds no lines and is not new.
+deleted_blobs=$(git -C "$project_root" diff --raw --no-abbrev --diff-filter=D HEAD 2>/dev/null | cut -d' ' -f3)
+if [ -n "$deleted_blobs" ]; then
+  changes=$(printf '%s\n' "$changes" | while IFS=$'\t' read -r added new path; do
+    if [ "$new" = "1" ] && printf '%s\n' "$deleted_blobs" | grep -qxF "$(git hash-object "$path" 2>/dev/null)"; then
+      added=0
+      new=0
+    fi
+    printf '%s\t%s\t%s\n' "$added" "$new" "$path"
+  done)
 fi
 
 failed=0
@@ -159,7 +171,7 @@ run_js_typecheck() {
     run_typecheck_script "$root" "$root"
     return
   fi
-  local path config_dir tsc_dir status=0
+  local path config_dir tsc_dir project_flag status=0
   local -a config_dirs=()
   while IFS= read -r path; do
     config_dir=$(nearest_dir_with "$path" tsconfig.json "$root")
@@ -172,7 +184,10 @@ run_js_typecheck() {
   for config_dir in ${config_dirs[@]+"${config_dirs[@]}"}; do
     tsc_dir=$(nearest_dir_with "$config_dir/tsconfig.json" node_modules/.bin/tsc "$root")
     [ -n "$tsc_dir" ] || continue
-    "$tsc_dir/node_modules/.bin/tsc" --noEmit --pretty false -p "$config_dir" 2>&1 || status=1
+    # A tsconfig.json with `"files": []` only points at other projects, so `-p` would check nothing; `-b` checks each of them.
+    project_flag="-p"
+    grep -Eq '"files"[[:space:]]*:[[:space:]]*\[[[:space:]]*\]' "$config_dir/tsconfig.json" && project_flag="-b"
+    "$tsc_dir/node_modules/.bin/tsc" "$project_flag" "$config_dir" --noEmit --pretty false 2>&1 || status=1
   done
   return "$status"
 }
@@ -210,7 +225,7 @@ fi
 # Prints the turn's diff lines for one file, "+" for added and "-" for removed; a new file is all added.
 diff_lines() {
   if [ "$2" = "1" ]; then
-    sed 's/^/+/' "$1"
+    grep -Iq '' "$1" && sed 's/^/+/' "$1"
     return
   fi
   git -C "$(dirname "$1")" diff -U0 HEAD -- "$1" 2>/dev/null | grep -E '^[+-]' | grep -vE '^(\+\+\+|---) '

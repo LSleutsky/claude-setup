@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # Prints the framework rules under ~/.claude/stacks that this repo's package.json dependencies call for.
 # Path-scoped rules cannot tell a React Native screen from a web component; the dependency list can.
-# Registered as its own SessionStart hook so its output has its own character budget.
+# A SessionStart hook's output is capped at 10,000 characters, so it is registered twice: `first` prints the first selected
+# stack (React Native, the largest, when the repo has it) and `rest` the others. With no argument, every selected stack prints.
 
 set -u
 
@@ -31,6 +32,11 @@ has @nestjs/core && selected+=(nestjs)
 { has @tanstack/react-router || has @tanstack/react-start; } && selected+=(tanstack-router)
 has @tanstack/react-query && selected+=(tanstack-query)
 has tailwindcss && selected+=(tailwind)
+[ "${#selected[@]}" -gt 0 ] || exit 0
+case "${1:-}" in
+  first) selected=("${selected[0]}") ;;
+  rest) selected=("${selected[@]:1}") ;;
+esac
 [ "${#selected[@]}" -gt 0 ] || exit 0
 
 printf 'Framework rules for this repo, chosen from its package.json dependencies. Like a rule file, they constrain the code you write and are never a reason to change untouched code:\n\n'

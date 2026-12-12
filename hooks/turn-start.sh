@@ -16,7 +16,7 @@ if root=$(git -C "$project_dir" rev-parse --show-toplevel 2>/dev/null); then
   {
     git -C "$root" diff --numstat HEAD -- 2>/dev/null
     git -C "$root" ls-files --others --exclude-standard | while IFS= read -r path; do
-      printf 'U\t%s\t%s\n' "$(wc -l <"$root/$path" 2>/dev/null | tr -d ' ')" "$path"
+      printf 'U\t%s\t%s\n' "$(grep -Ic '' "$root/$path" 2>/dev/null)" "$path"
     done
   } >"$snapshot"
 fi

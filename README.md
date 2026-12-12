@@ -48,7 +48,7 @@ In a TypeScript repo, run `claude`:
 
 - `/context all`: `~/.claude/CLAUDE.md` listed; no rule files yet.
 - Have Claude read a `.tsx`; `/context all` again: the javascript, typescript, react, accessibility, and web platform rules are listed.
-- `/hooks`: SessionStart (two), UserPromptSubmit, PreToolUse (two), PostToolUse, Stop, SessionEnd, DirectoryAdded under User settings. `/permissions`: allow and ask lists.
+- `/hooks`: SessionStart (three), UserPromptSubmit, PreToolUse (two), PostToolUse, Stop, SessionEnd, DirectoryAdded under User settings. `/permissions`: allow and ask lists.
 - `/` shows `ac`, `audit`, `continue`, `debug`, `design`, `design-doc`, `handoff`, `log`, `map`, `note`, `pr`, `review`.
 - Ask for an unused variable in a `.ts` file: Claude receives the lint output and removes it.
 - Ask for a string assigned to a number: ending the turn surfaces the `tsc` error.
@@ -74,7 +74,7 @@ Read the file it shows. Fix anything wrong with `/note` or by editing `~/.claude
 
 **Any task.** Type it. Claude plans first when the change spans files or the approach is uncertain, and skips the plan when the diff fits in one sentence. Force plan mode with `Shift+Tab`. Ending a turn triggers format, lint, and typecheck if code changed.
 
-**A ticket.** `/ac ABC-123 ticket:` then paste the criteria on the same line, then Enter. Claude reads what the AC touches, lists `TODO`s, batches questions with defaults, gives a phased plan, stops. Approve. After each phase: hooks clean, existing tests run, evidence, a cold `reviewer` pass on the phase (skipped when the plan was one sentence and under 20 lines changed), one commit message ending in `(ABC-123)`, you approve review items by number, "next phase" or corrections. Claude never commits.
+**A ticket.** `/ac ABC-123 ticket:` then paste the criteria on the same line, then Enter. Claude reads what the AC touches, lists `TODO`s, batches questions with defaults, gives a phased plan, stops. Approve. After each phase: lint and typecheck run, existing tests run, evidence, a cold `reviewer` pass on the phase (skipped when the plan was one sentence and under 20 lines changed), one commit message ending in `(ABC-123)`, you approve review items by number, "next phase" or corrections. Claude never commits.
 
 **Review.** `/review` reviews every file changed since the default branch (origin's `HEAD`, else `main`, `master`, or `develop`) plus uncommitted changes, like a PR review: defects only, over-engineering included, each one verified against the code, at most ten. `No findings.` is the normal result for sound work. Approve by number; it applies only those. The bundled `/code-review [low|medium|high|xhigh]` is a second opinion that also checks `CLAUDE.md` rules and leaves out nits on Opus 5.5; `--fix` applies its findings, and only `ultra` costs money. The bundled `/simplify` hunts for reuse and may extract shared code; the deletion pass is `/review`.
 

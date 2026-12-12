@@ -134,7 +134,12 @@
           },
           {
             "type": "command",
-            "command": "~/.claude/hooks/stack-rules.sh",
+            "command": "~/.claude/hooks/stack-rules.sh first",
+            "timeout": 5
+          },
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/stack-rules.sh rest",
             "timeout": 5
           }
         ]

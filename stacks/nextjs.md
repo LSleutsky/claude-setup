@@ -10,6 +10,5 @@ The repo's existing way of doing each of these wins; these apply where it has no
 - `next/image`, `next/link`, `next/font`. Never raw `<img>`, never `<a>` for internal navigation.
 - Metadata through the `metadata` export or `generateMetadata`, from Server Components only, never manual `<head>` tags.
 - Secrets are read only in server code, in the data access layer. `NEXT_PUBLIC_` is for values that are safe in the bundle, nothing else.
-- Route handlers and actions validate their input before doing anything else.
 - `proxy.ts` (the former `middleware.ts`) runs on Node.js and does not support the `edge` runtime. Its checks stay fast, it holds no business logic, and it exists only when no route-level option does the job.
 - Never hand-edit `.next/`. `typescript.ignoreBuildErrors` stays off. `next build` no longer lints: lint runs through the ESLint CLI with `eslint-config-next`, whose `no-img-element`, `no-html-link-for-pages`, and `no-head-element` rules back the lines above.
