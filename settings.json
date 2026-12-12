@@ -83,9 +83,10 @@
       "Bash(rm -fR *)",
       "Bash(rm --recursive *)",
       "Bash(find * -delete)",
-      "Bash(git reset --hard *)",
+      "Bash(git reset *)",
       "Bash(git clean *)",
       "Bash(git checkout -- *)",
+      "Bash(git checkout * -- *)",
       "Bash(git checkout .)",
       "Bash(git restore *)",
       "Bash(git branch -D *)",
@@ -107,6 +108,9 @@
       "Read(**/id_ed25519*)",
       "Read(**/.npmrc)",
       "Read(**/.netrc)",
+      "Read(**/.envrc)",
+      "Read(~/.git-credentials)",
+      "Read(~/.config/gh/hosts.yml)",
       "Read(~/.docker/config.json)",
       "Read(~/.kube/config)",
       "Bash(git add *)",
@@ -115,7 +119,8 @@
       "Bash(git mv *)",
       "Bash(git stash *)",
       "Bash(git commit *)",
-      "Bash(git push *)"
+      "Bash(git push *)",
+      "Bash(gh pr merge *)"
     ]
   },
   "hooks": {

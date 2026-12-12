@@ -78,10 +78,17 @@ if [ -f "$marker" ]; then
   while IFS=$'\t' read -r _ path; do
     [ -n "$path" ] || continue
     # An empty root falls back to `.`, or the pattern would be `/*` and claim every path.
+    # Without a snapshot (a turn not started by a prompt) the edit is measured against HEAD like one outside the repo.
     case "$path" in
-      "${project_root:-.}"/*) [ -f "$snapshot" ] && { printf '%s' "$changes" | grep -qF "	$path" || changes="${changes}"$'\n'"0	0	$path"; } ;;
-      *) changes="${changes}"$'\n'"$(change_for_recorded_edit "$path")" ;;
+      "${project_root:-.}"/*)
+        if [ -f "$snapshot" ]; then
+          printf '%s\n' "$changes" | awk -F'\t' -v path="$path" '$3 == path { found = 1 } END { exit !found }' ||
+            changes="${changes}"$'\n'"0	0	$path"
+          continue
+        fi
+        ;;
     esac
+    changes="${changes}"$'\n'"$(change_for_recorded_edit "$path")"
   done <"$marker"
 fi
 changes=$(printf '%s\n' "$changes" | awk -F'\t' 'NF == 3 && !seen[$3]++')
@@ -177,7 +184,7 @@ while IFS=$'\t' read -r _ _ path; do
   root=$(git -C "$(dirname "$path")" rev-parse --show-toplevel 2>/dev/null) || continue
   located="${located}${root}"$'\t'"${path}"$'\n'
 done <<<"$changes"
-for root in $(printf '%s' "$located" | cut -f1 | sort -u); do
+while IFS= read -r root; do
   js_paths=$(printf '%s' "$located" | awk -F'\t' -v root="$root" '$1 == root { print $2 }')
   output=$(run_js_typecheck "$root" <<<"$js_paths")
   if [ $? -ne 0 ]; then
@@ -186,7 +193,7 @@ for root in $(printf '%s' "$located" | cut -f1 | sort -u); do
     message="${message}Typecheck failed in $root ($error_count error lines, first 60 below). Fix every error you introduced before finishing:"$'\n'
     message="${message}$(printf '%s' "$output" | head -n 60)"$'\n'
   fi
-done
+done < <(printf '%s' "$located" | cut -f1 | sort -u)
 
 # The budget blocks once per turn, at the first stop that is over it. Lockfiles change only through the package manager and never count.
 over_budget=0

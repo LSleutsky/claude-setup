@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # PreToolUse hook (Bash). Covers what the Read deny rules and write-guard.sh cannot see inside a shell command:
 #
-#   - Any use of a real env file or a credential file (npmrc, netrc, docker and kube configs, ~/.ssh, ~/.aws, pem and p12 files, SSH keys), and shell writes to lockfiles, migrations, .git internals and Claude Code settings files.
+#   - Any use of a real env file or a credential file (npmrc, netrc, envrc, git and gh credentials, docker and kube configs, ~/.ssh, ~/.aws, pem and p12 files, SSH keys), and shell writes to lockfiles, migrations, .git internals and Claude Code settings files.
 #   - Git commands that stage, stash, commit, or push, including the ones that commit under another name (merge, pull, revert, cherry-pick, am) and ones behind global options or a wrapper (`git -C . commit`, `bash -c "git push"`), which the deny rules do not match.
 #
 # Exit 2 blocks and shows stderr to Claude.
@@ -24,7 +24,7 @@ without_examples=$(printf '%s' "$command" | sed -E 's#\.env\.(example|sample|tem
 if printf '%s' "$without_examples" | grep -Eq "$path_start"'\.env($|[^[:alnum:]_-])'; then
   block "env files hold secrets and stay out of the session. Read .env.example for variable names, or ask the user."
 fi
-if printf '%s' "$command" | grep -Eq "$path_start"'(\.(npmrc|netrc|docker/config\.json|kube/config)($|[^[:alnum:]_.-])|\.(ssh|aws)/)' ||
+if printf '%s' "$command" | grep -Eq "$path_start"'(\.(npmrc|netrc|envrc|git-credentials|config/gh/hosts\.yml|docker/config\.json|kube/config)($|[^[:alnum:]_.-])|\.(ssh|aws)/)' ||
   printf '%s' "$command" | grep -Eq '(\.(pem|p12)|id_(rsa|ed25519)[[:alnum:]_.-]*)($|[^[:alnum:]_.-])'; then
   block "credential files hold tokens and stay out of the session. Ask the user."
 fi
