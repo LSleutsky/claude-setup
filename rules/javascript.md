@@ -15,7 +15,7 @@ The repo's existing idioms, formatter, and linter win. Where they are silent, th
   3. Internal, one group per role, in this order: providers and contexts, components, hooks, lib (api clients, services, utils), types (`import type`), styles and assets.
   4. Side-effect imports (`import './polyfills'`) last.
 - Vanilla (no React): built-ins, third-party, internal by distance (aliases, then `../`, then `./`), types, side effects.
-- `import type` for anything used only as a type. Import from the file, never from a barrel `index` that re-exports a folder.
+- Import from the file, never from a barrel `index` that re-exports a folder.
 
 ## Layout
 
