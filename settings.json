@@ -35,6 +35,13 @@
       "Bash(npx vitest run *)",
       "Bash(npx jest *)",
       "Bash(vp test *)",
+      "Bash(cargo check *)",
+      "Bash(cargo clippy *)",
+      "Bash(cargo test *)",
+      "Bash(cargo nextest run *)",
+      "Bash(cargo fmt --check *)",
+      "Bash(cargo tree *)",
+      "Bash(cargo metadata *)",
       "Bash(git status *)",
       "Bash(git diff *)",
       "Bash(git log *)",
@@ -74,6 +81,10 @@
       "Bash(pip install *)",
       "Bash(uv add *)",
       "Bash(cargo add *)",
+      "Bash(cargo remove *)",
+      "Bash(cargo install *)",
+      "Bash(cargo update *)",
+      "Bash(cargo publish *)",
       "Bash(go get *)",
       "Bash(rm -r *)",
       "Bash(rm -rf *)",
@@ -226,7 +237,8 @@
     ]
   },
   "enabledPlugins": {
-    "typescript-lsp@claude-plugins-official": true
+    "typescript-lsp@claude-plugins-official": true,
+    "rust-analyzer-lsp@claude-plugins-official": true
   },
   "env": {
     "CLAUDE_CODE_SKIP_PROMPT_HISTORY": "1",
