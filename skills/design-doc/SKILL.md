@@ -3,7 +3,7 @@ name: design-doc
 description: Create or update this repo's technical design document from the code. The doc lives under ~/.claude/docs, never in the repo, and is never read into sessions. Manual only.
 disable-model-invocation: true
 argument-hint: "[only for facts not in the branch, commits, or worklog]"
-allowed-tools: Bash(echo *) Bash(test *) Bash(jq *) Bash(grep *) Bash(git *) Bash(if *) Bash(~/.claude/hooks/repo-key.sh) Bash(~/.claude/hooks/base-ref.sh)
+allowed-tools: Bash(echo *) Bash(test *) Bash(grep *) Bash(git *) Bash(~/.claude/hooks/repo-key.sh) Bash(~/.claude/hooks/base-ref.sh)
 ---
 
 ## Context
@@ -11,7 +11,6 @@ allowed-tools: Bash(echo *) Bash(test *) Bash(jq *) Bash(grep *) Bash(git *) Bas
 - Doc path: !`echo "$HOME/.claude/docs/$(~/.claude/hooks/repo-key.sh)/design.md"`
 - Exists: !`test -f "$HOME/.claude/docs/$(~/.claude/hooks/repo-key.sh)/design.md" && echo yes || echo no`
 - Repo: !`~/.claude/hooks/repo-key.sh`
-- Version: !`if [ -f package.json ]; then jq -r .version package.json; elif [ -f Cargo.toml ]; then grep -m1 '^version' Cargo.toml | cut -d'"' -f2; elif [ -f pyproject.toml ]; then grep -m1 '^version' pyproject.toml | cut -d'"' -f2; elif git describe --tags --abbrev=0 >/dev/null 2>&1; then git describe --tags --abbrev=0; elif [ -f CHANGELOG.md ]; then grep -m1 -oE '[0-9]+\.[0-9]+\.[0-9]+' CHANGELOG.md; else echo unknown; fi`
 - Feature (branch): !`git branch --show-current`
 - Ticket ids in branch and commits: !`{ git branch --show-current; git log --format=%s "$(~/.claude/hooks/base-ref.sh)"..HEAD; } | grep -oE '[A-Z]{2,}-[0-9]+' | sort -u | tr '\n' ' '`
 - Commits: !`git log --oneline "$(~/.claude/hooks/base-ref.sh)"..HEAD | tr '\n' ';'`
@@ -23,7 +22,7 @@ Invoke the `docwriter` subagent with exactly this instruction, filled from the c
 
 ```text
 Maintain the technical design document at <doc path>.
-Repo: <repo>. Exists: <yes/no>. Version: <version>.
+Repo: <repo>. Exists: <yes/no>.
 Feature: <branch name without the type prefix>.
 Scope: the whole repo, plus any paths in the user's facts.
 Requirements: the ticket ids listed, plus any in the user's facts.

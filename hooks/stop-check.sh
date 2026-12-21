@@ -75,7 +75,7 @@ change_for_recorded_edit() {
 
 changes=$(changes_since_snapshot)
 if [ -f "$marker" ]; then
-  while IFS=$'\t' read -r _ path; do
+  while IFS= read -r path; do
     [ -n "$path" ] || continue
     # An empty root falls back to `.`, or the pattern would be `/*` and claim every path.
     # Without a snapshot (a turn not started by a prompt) the edit is measured against HEAD like one outside the repo.

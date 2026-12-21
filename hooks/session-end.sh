@@ -3,7 +3,6 @@
 # With transcripts off, the retention sweep never reaches the temp tree, so this is the only thing that removes it.
 set -u
 
-command -v jq >/dev/null 2>&1 || exit 0
 input=$(cat)
 session_id=$(jq -r '.session_id // empty' <<<"$input")
 scratchpad_dir=$(jq -r '.scratchpad_dir // empty' <<<"$input")

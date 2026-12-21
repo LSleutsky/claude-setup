@@ -6,7 +6,7 @@ Replaces `~/.claude/CLAUDE.md`, `rules/`, `stacks/`, `hooks/`, every skill and a
 
 ## Install on any machine
 
-Requires Claude Code (run once so `~/.claude/` exists) and `jq`.
+Requires Claude Code and `jq`.
 
 ```bash
 git clone <this repo> ~/dev/claude-setup
@@ -88,4 +88,4 @@ Read the file it shows. Fix anything wrong with `/note` or by editing `~/.claude
 
 **Something worth keeping.** `/note it` (repo fact), or edit this repo and rerun the installer. A new house convention for JavaScript or TypeScript goes under `## Conventions` in `rules/javascript.md`.
 
-**End of session.** `/log`, or `/log <focus>`. Nothing is logged otherwise. The last entry is injected at the next session start.
+**End of session.** `/log`, or `/log <focus>`. Nothing is logged otherwise.

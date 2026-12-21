@@ -8,7 +8,6 @@ set -u
 
 project_dir="${CLAUDE_PROJECT_DIR:-$PWD}"
 stacks="$HOME/.claude/stacks"
-command -v jq >/dev/null 2>&1 || exit 0
 cd "$project_dir" || exit 0
 
 # Root, the launch directory, and every tracked workspace package, so monorepos are covered.
@@ -41,7 +40,6 @@ esac
 
 printf 'Framework rules for this repo, chosen from its package.json dependencies. Like a rule file, they constrain the code you write and are never a reason to change untouched code:\n\n'
 for stack in "${selected[@]}"; do
-  [ -f "$stacks/$stack.md" ] || continue
   cat "$stacks/$stack.md"
   printf '\n'
 done

@@ -5,7 +5,7 @@
 # Tools are found in the nearest node_modules/.bin from the file up to its repo root, so monorepo packages and other repos work.
 # The first formatter found wins (oxfmt, vp, biome, prettier); every linter found runs (oxlint or else vp, eslint, else biome).
 # Exit 2 shows stderr to Claude so it fixes the errors itself.
-# Also records every edit as "family<TAB>path" so stop-check.sh knows what to typecheck and what to measure.
+# Also records every edited path so stop-check.sh knows what to measure.
 # stop-check.sh runs this script itself for files a shell command changed, so lint has one implementation.
 # To add a language: one case branch below, plus one in stop-check.sh.
 set -u
@@ -19,7 +19,7 @@ case "${file_path##*.}" in
   ts | tsx | mts | cts | js | jsx | mjs | cjs) family="js" ;;
   *) family="other" ;;
 esac
-printf '%s\t%s\n' "$family" "$file_path" >>"${TMPDIR:-/tmp}/claude-edits-${session_id}"
+printf '%s\n' "$file_path" >>"${TMPDIR:-/tmp}/claude-edits-${session_id}"
 [ "${1:-}" = "--record-only" ] && exit 0
 [ "$family" = "js" ] || exit 0
 
