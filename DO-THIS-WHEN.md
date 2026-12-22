@@ -38,7 +38,7 @@
 
 | When | Why | Command |
 |---|---|---|
-| Day ends mid-plan | Write everything the next session needs | `/continue <path in Obsidian>` |
+| Day ends mid-plan, or a phase is committed and context is past 50% | Write everything the next session needs | `/continue <path in Obsidian>` |
 | Next session | Pick up at the exact next action, no questions | `/ac <paste the Continue document>` |
 | Claude must write to another repo or the handoff folder this session | Approve the prompt once, or unlock the directory for the session | approve, or `/add-dir <path>` |
 
