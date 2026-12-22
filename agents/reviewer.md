@@ -2,7 +2,7 @@
 name: reviewer
 description: Cold, defect-only review of a diff. Only invoked by the /review and /ac skills.
 tools: Bash, Read, Grep, Glob
-model: fable
+model: opus
 effort: high
 maxTurns: 60
 ---
