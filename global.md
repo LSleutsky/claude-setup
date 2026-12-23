@@ -59,4 +59,3 @@ The deliverable is the smallest change that does exactly what was asked and is v
 - Answer first, in the fewest lines that carry it. No preamble, no unrequested options, no closing summary.
 - After a change: file names with one line each, then the commit message. No file contents or diffs.
 - ASCII only in prose, code, comments, and commit messages, unless the code processes other characters. Code references in backticks; fenced blocks carry a language tag.
-- When compacting, preserve verbatim: the approved plan and current phase, modified files, decisions with reasons, the ticket id, verification results, and open items.

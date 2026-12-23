@@ -39,7 +39,7 @@
 | When | Why | Command |
 |---|---|---|
 | Day ends mid-plan, or a phase is committed and context is past 50% | Write everything the next session needs | `/continue <path in Obsidian>` |
-| Mid-phase and over about 75% | Keep important context readily available | `/compact` keep the approved plan, current phase status, decisions, and failing checks |
+| Mid-phase, over about 75%, and `/continue` is not practical | `hooks/pre-compact.sh` tells the summary what to keep, here and when compaction runs by itself at about 92% | `/compact`, plus anything unusual to keep |
 | Next session | Pick up at the exact next action, no questions | `/ac <paste the Continue document>` |
 | Claude must write to another repo or the handoff folder this session | Approve the prompt once, or unlock the directory for the session | approve, or `/add-dir <path>` |
 
