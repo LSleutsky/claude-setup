@@ -242,7 +242,8 @@
   },
   "env": {
     "CLAUDE_CODE_SKIP_PROMPT_HISTORY": "1",
-    "CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING": "1"
+    "CLAUDE_CODE_DISABLE_FILE_CHECKPOINTING": "1",
+    "CLAUDE_CODE_DISABLE_ARTIFACT": "1"
   },
   "attribution": {
     "pr": ""
