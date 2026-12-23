@@ -6,7 +6,7 @@ Replaces `~/.claude/CLAUDE.md`, `rules/`, `stacks/`, `hooks/`, every skill and a
 
 ## Install on any machine
 
-Requires Claude Code and `jq`.
+Requires Claude Code and `jq`. Every machine that writes TypeScript also needs `typescript-language-server` with TypeScript 6; the install command is in the Setup table of `DO-THIS-WHEN.md`.
 
 ```bash
 git clone <this repo> ~/dev/claude-setup

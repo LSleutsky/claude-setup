@@ -3,7 +3,7 @@
 | When | Why | Command |
 |---|---|---|
 | New machine | Build `~/.claude` from this repo | `git clone <repo> ~/dev/claude-setup && cd ~/dev/claude-setup && bash install.sh` |
-| New machine | The TypeScript LSP plugin needs its server on PATH, or it silently does nothing | `npm install -g typescript-language-server typescript` |
+| Every new machine | The TypeScript LSP plugin needs `typescript-language-server` on PATH, or it silently does nothing. It runs on `tsserver`, which TypeScript 7 no longer ships, so TypeScript stays on 6 | `sudo pacman -S typescript-language-server` or `npm install -g typescript-language-server typescript@6`, then `command -v typescript-language-server tsserver` prints two paths |
 | New machine | The Rust LSP plugin needs `rust-analyzer` on PATH | `sudo pacman -S rust-analyzer` or `rustup component add rust-analyzer` |
 | Work machine | Read and write sibling repos and the handoff folder without prompts | `jq '.permissions.additionalDirectories = [...]' ~/.claude/settings.json` |
 | After any edit to this repo | Push the change to `~/.claude` | `bash install.sh` |
@@ -63,6 +63,7 @@
 | When | Why | Command |
 |---|---|---|
 | Same correction twice in a session | Context is polluted with failed attempts | `/clear`, then `/ac` again plus one line on what not to do |
+| Claude went the wrong way once | A correction leaves the failed attempt in context | `/rewind` to before that prompt and rephrase it; undo file changes with git, since file checkpointing is off |
 | Wrong everywhere, not just this repo | The rule belongs to you, not the repo | one sentence in `global.md` or the matching `rules/` file, `bash install.sh` |
 | A new JS or TS house convention | Lives with the language rules | a bullet under `## Conventions` in `rules/javascript.md`, `bash install.sh` |
 | Monthly | Keep every file earned | delete unflagged rules, stale notes, unused skills (`/skill-doctor`) |
