@@ -58,4 +58,5 @@ Do not read component internals, tests, or generated code.
 - No narrative, no history, no opinions, no recommendations.
 - If the file already exists, rewrite it in full but carry every line under `## Notes` over unchanged.
 - The file is outside the repo on purpose. Never write a `CLAUDE.md` into the repo.
+- Create the file with the Write tool, never through Bash: the shell guard blocks commands that mention a lockfile and redirect output.
 - When done, show the file and stop.
