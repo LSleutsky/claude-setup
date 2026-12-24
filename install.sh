@@ -39,6 +39,11 @@ fi
 merged=$(jq -n --argjson existing "$existing" --slurpfile repo "$repo_dir/settings.json" '$existing * $repo[0]') ||
   { echo "$repo_dir/settings.json could not be merged; nothing was changed." >&2; exit 1; }
 
+# Omarchy links CLAUDE.md to the file every agent shares; cp would write through the link and overwrite that file.
+if [ -L "$target/CLAUDE.md" ] && [ "$target/CLAUDE.md" -ef "$HOME/.agents/AGENTS.md" ]; then
+  rm -f "$target/CLAUDE.md"
+fi
+
 backup="$backups/$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$backup"
 for owned in CLAUDE.md settings.json rules stacks hooks skills agents; do

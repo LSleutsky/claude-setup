@@ -16,6 +16,31 @@ bash install.sh
 
 Rerun after every pull or edit.
 
+## Omarchy
+
+Omarchy links `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` to one shared file, `~/.agents/AGENTS.md`. `install.sh` replaces that link with a regular `CLAUDE.md` and leaves the shared file alone. It also removes herdr's session hook, which the second command below puts back.
+
+On Omarchy, run this on the first install and every update:
+
+```bash
+bash install.sh
+herdr integration install claude
+```
+
+Check it:
+
+```bash
+ls -l ~/.claude/CLAUDE.md  # a regular file, not a link
+ls -l ~/.claude/skills | grep omarchy  # links into /usr/share/omarchy
+herdr integration status | grep claude # current
+```
+
+- **Omarchy skills:** the installer leaves their links alone. If any are missing, run `omarchy-agent-skills-link`.
+- **After choosing Claude as the default agent, or installing it, through Omarchy:** Omarchy links `CLAUDE.md` to the shared file again. It keeps this setup's version as `~/.claude/CLAUDE.md.bak`, or moves it into `~/.agents/AGENTS.md` if that file had no rules yet. Run the two commands again, then open `~/.agents/AGENTS.md` in an editor and delete any of these rules that ended up there. Do not use `omarchy agent instructions --edit` for this: it links the file again.
+- **Resume and usage stats:** `CLAUDE_CODE_SKIP_PROMPT_HISTORY` in `settings.json` stops transcripts being saved, so new sessions cannot be resumed and the Omarchy agents panel has no transcripts to count. `cleanupPeriodDays: 1` deletes older ones after a day. To have both features, remove both keys from this repo's `settings.json` and rerun.
+- **Editing Omarchy config:** Claude asks before each edit in `~/.config`. To stop that, add `~/.config` to `permissions.additionalDirectories`, as in "Writing outside the current repo".
+- **`omarchy-contribute`:** the guards block `git commit` and `git push`, so run those yourself.
+
 ## What loads when
 
 - `global.md`, installed as `~/.claude/CLAUDE.md`: every session, every machine. Judgement rules only, under 100 lines.
