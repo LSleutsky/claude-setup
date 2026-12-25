@@ -2,15 +2,16 @@
 # Builds ~/.claude from this repo. Run after cloning, and again after any change here.
 #
 # Owned by this repo, replaced every run:
-#   1. ~/.claude/CLAUDE.md  rules/  stacks/  hooks/
+#   1. ~/.claude/CLAUDE.md  rules/  stacks/  and every hooks/ script in this repo
 #   2. ~/.claude/skills/<name> and ~/.claude/agents/<name>.md for every name in this repo
-#   3. Every key of ~/.claude/settings.json that this repo's settings.json sets; "permissions.allow", "permissions.ask", "permissions.deny", "hooks" and "statusLine" are replaced whole
+#   3. Every key of ~/.claude/settings.json that this repo's settings.json sets; "permissions.allow", "permissions.ask", "permissions.deny" and "statusLine" are replaced whole, and so are this repo's entries in "hooks"
 #   4. Every plugin "enabledPlugins" turns on, installed at user scope
 #
 # Machine-local, never touched:
 #   1. ~/.claude/context/, worklogs/ and docs/ (written by /map, /note, /log, /design-doc)
 #   2. ~/.claude/skills/synced and any other skill or agent not from this repo
-#   3. ~/.claude/projects/ (transcripts, auto memory), credentials, and every other key in settings.json, including permissions.additionalDirectories
+#   3. Hooks that other tools added, in settings.json and in ~/.claude/hooks/
+#   4. ~/.claude/projects/ (transcripts, auto memory), credentials, and every other key in settings.json, including permissions.additionalDirectories
 
 set -eu
 
@@ -29,14 +30,18 @@ mkdir -p "$target/rules" "$target/stacks" "$target/hooks" "$target/skills" "$tar
 # Every key the last run installed is removed first, so a key deleted from this repo is deleted here too.
 # jq's * is a recursive object merge, so machine-local keys such as permissions.additionalDirectories survive.
 existing="{}"
-if [ -f "$target/settings.json" ]; then
+other_hooks="{}"
+if [ -s "$target/settings.json" ]; then
   previous=$(jq -c . "$installed_settings" 2>/dev/null) || previous="{}"
   existing=$(jq --argjson previous "$previous" '
     reduce ($previous | paths(type != "object") | select(all(.[]; type == "string"))) as $path (.; . as $settings | try delpaths([$path]) catch $settings)
     | del(.permissions.allow, .permissions.ask, .permissions.deny, .hooks, .statusLine)' "$target/settings.json") ||
     { echo "$target/settings.json could not be merged. Fix or remove it and rerun; nothing was changed." >&2; exit 1; }
+  other_hooks=$(jq '.hooks // {} | map_values(map(.hooks |= map(select((.command // "") | startswith("~/.claude/hooks/") | not))) | map(select(.hooks | length > 0)))' "$target/settings.json") ||
+    { echo "the hooks in $target/settings.json could not be merged. Fix them and rerun; nothing was changed." >&2; exit 1; }
 fi
-merged=$(jq -n --argjson existing "$existing" --slurpfile repo "$repo_dir/settings.json" '$existing * $repo[0]') ||
+merged=$(jq -n --argjson existing "$existing" --argjson other_hooks "$other_hooks" --slurpfile repo "$repo_dir/settings.json" '
+  reduce ($other_hooks | to_entries[]) as $event ($existing * $repo[0]; .hooks[$event.key] += $event.value)') ||
   { echo "$repo_dir/settings.json could not be merged; nothing was changed." >&2; exit 1; }
 
 # Omarchy links CLAUDE.md to the file every agent shares; cp would write through the link and overwrite that file.
@@ -58,12 +63,12 @@ if [ -f "$manifest" ]; then
   while IFS= read -r owned; do
     case "$owned" in
       *..* | skills/synced | skills/*/*) ;;
-      skills/?* | agents/?*.md) rm -rf "${target:?}/$owned" ;;
+      skills/?* | agents/?*.md | hooks/?*.sh) rm -rf "${target:?}/$owned" ;;
     esac
   done <"$manifest"
 fi
 
-rm -rf "$target/rules" "$target/stacks" "$target/hooks"
+rm -rf "$target/rules" "$target/stacks"
 mkdir -p "$target/rules" "$target/stacks" "$target/hooks"
 cp "$repo_dir/global.md" "$target/CLAUDE.md"
 cp "$repo_dir"/rules/*.md "$target/rules/"
@@ -72,6 +77,9 @@ cp "$repo_dir"/hooks/*.sh "$target/hooks/"
 chmod +x "$target"/hooks/*.sh
 
 : >"$manifest.tmp"
+for hook_file in "$repo_dir"/hooks/*.sh; do
+  echo "hooks/$(basename "$hook_file")" >>"$manifest.tmp"
+done
 for skill_dir in "$repo_dir"/skills/*/; do
   skill_dir="${skill_dir%/}"
   skill_name=$(basename "$skill_dir")

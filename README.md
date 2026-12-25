@@ -2,7 +2,7 @@
 
 ## What the installer does
 
-Replaces `~/.claude/CLAUDE.md`, `rules/`, `stacks/`, `hooks/`, every skill and agent that exists in this repo, and every key of `~/.claude/settings.json` that this repo's `settings.json` sets (`permissions.allow`, `permissions.ask`, `permissions.deny`, `hooks`, and `statusLine` whole); a key removed here is removed there on the next run. Everything else in `~/.claude/` is untouched: `context/`, `worklogs/`, `docs/`, synced and hand-made skills and agents, `projects/`, credentials, and every other settings key, including `permissions.additionalDirectories`. Backs up the owned paths to `~/.claude-setup-backups/` and keeps the last 5. Safe on a fresh machine and on one with an existing setup. Edit this repo, rerun; never hand-edit the owned paths.
+Replaces `~/.claude/CLAUDE.md`, `rules/`, `stacks/`, `hooks/`, every skill and agent that exists in this repo, and every key of `~/.claude/settings.json` that this repo's `settings.json` sets (`permissions.allow`, `permissions.ask`, `permissions.deny`, and `statusLine` whole, and its own entries in `hooks`); a key removed here is removed there on the next run. Everything else in `~/.claude/` is untouched: `context/`, `worklogs/`, `docs/`, synced and hand-made skills and agents, `projects/`, credentials, and every other settings key, including `permissions.additionalDirectories`. Backs up the owned paths to `~/.claude-setup-backups/` and keeps the last 5. Safe on a fresh machine and on one with an existing setup. Edit this repo, rerun; never hand-edit the owned paths.
 
 ## Install on any machine
 
@@ -14,13 +14,13 @@ cd ~/dev/claude-setup
 bash install.sh
 ```
 
-Rerun after every pull or edit.
+Rerun after every pull or edit. `bash verify.sh` installs into a throwaway HOME and checks every piece; it touches nothing else.
 
 ## Omarchy
 
-Omarchy links `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` to one shared file, `~/.agents/AGENTS.md`. `install.sh` replaces that link with a regular `CLAUDE.md` and leaves the shared file alone. It also removes herdr's session hook, which the second command below puts back.
+Omarchy links `~/.claude/CLAUDE.md` and `~/.codex/AGENTS.md` to one shared file, `~/.agents/AGENTS.md`. `install.sh` replaces that link with a regular `CLAUDE.md` and leaves the shared file alone. Hooks that other tools added, such as herdr's, are kept.
 
-On Omarchy, run this on the first install and every update:
+On Omarchy, run this on the first install:
 
 ```bash
 bash install.sh
