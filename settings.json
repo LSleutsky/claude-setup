@@ -131,7 +131,9 @@
       "Bash(git stash *)",
       "Bash(git commit *)",
       "Bash(git push *)",
-      "Bash(gh pr merge *)"
+      "Bash(gh pr merge *)",
+      "Bash(sudo *)",
+      "Bash(pkexec *)"
     ]
   },
   "hooks": {

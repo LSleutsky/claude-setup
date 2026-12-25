@@ -76,6 +76,11 @@ check "bash-guard: example env file" "$(bash_guard 'cat .env.example')" "0"
 check "bash-guard: ssh key" "$(bash_guard 'cat ~/.ssh/id_ed25519')" "2"
 check "bash-guard: wrapped git push" "$(bash_guard 'bash -c "git push"')" "2"
 check "bash-guard: git status" "$(bash_guard 'git status --short')" "0"
+check "bash-guard: sudo" "$(bash_guard 'sudo ls')" "2"
+check "bash-guard: wrapped sudo" "$(bash_guard 'bash -c "/usr/bin/sudo ls"')" "2"
+check "bash-guard: pkexec" "$(bash_guard 'true && pkexec ls')" "2"
+check "bash-guard: alias that hides sudo" "$(bash_guard 'pacupdate')" "2"
+check "bash-guard: pacman query" "$(bash_guard 'pacman -Qo /etc/passwd')" "0"
 check "bash-guard: write to a lockfile" "$(bash_guard 'echo x > package-lock.json')" "2"
 
 # Prints the exit code, then "ask" when the hook asks the user.

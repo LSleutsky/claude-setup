@@ -3,6 +3,7 @@
 #
 #   - Any use of a real env file or a credential file (npmrc, netrc, envrc, git and gh credentials, docker and kube configs, ~/.ssh, ~/.aws, pem and p12 files, SSH keys), and shell writes to lockfiles, migrations, .git internals and Claude Code settings files.
 #   - Git commands that stage, stash, commit, or push, including the ones that commit under another name (merge, pull, revert, cherry-pick, am) and ones behind global options or a wrapper (`git -C . commit`, `bash -c "git push"`), which the deny rules do not match.
+#   - Commands that ask for the user's password (`sudo`, `pkexec`, `su`, `passwd`, AUR helpers, and the shell aliases that hide `sudo`), because failed attempts lock the account.
 #
 # Exit 2 blocks and shows stderr to Claude.
 set -u
@@ -31,6 +32,10 @@ fi
 
 if printf '%s' "$command" | grep -Eq '(^|[^[:alnum:]_.-])git([[:space:]]+(-[Cc][[:space:]]+[^[:space:]]+|--?[[:alnum:]-]+(=[^[:space:]]+)?))*[[:space:]]+(add|stage|rm|mv|commit|commit-tree|push|stash|merge|pull|revert|cherry-pick|am|update-index)($|[^[:alnum:]_-])'; then
   block "staging, stashing, committing, merging, pulling, and pushing are the user's. Reply with the commit message and stop."
+fi
+
+if printf '%s' "$command" | grep -Eq '(^|[^[:alnum:]_./-]|bin/)(sudo|sudoedit|pkexec|su|doas|run0|passwd|chsh|paru|yay|pacdel|packill|pacwipe|pacupdate)($|[^[:alnum:]_.-])'; then
+  block "commands that ask for the user's password are the user's. Reply with the exact command for the user to run and stop."
 fi
 
 protected='(package-lock\.json|pnpm-lock\.yaml|yarn\.lock|bun\.lockb?|Cargo\.lock|go\.sum|uv\.lock|poetry\.lock|(^|[[:space:]"'"'"'/])migrations?/|(^|[[:space:]"'"'"'/])\.git(/|[[:space:]"'"'"']|$)|\.claude/settings(\.local)?\.json)'

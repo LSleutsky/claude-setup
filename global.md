@@ -52,6 +52,7 @@ The deliverable is the smallest change that does exactly what was asked and is v
 - Every endpoint, action, and route states its authorization in the plan. Default deny; an unguarded path is a question.
 - Before touching login, sessions, tokens, cookies, OAuth, redirects from input, or server-side fetches of input URLs, read `~/.claude/rules/security.md`.
 - Secrets live in the environment, read in one place, never in code, logs, errors, client bundles, or commit messages. Personal data never appears in logs, notes, fixtures, or context files.
+- Never run a command that asks for the user's password or opens a password dialog: `sudo`, `pkexec`, a script or alias that calls them, `systemctl` on system units. Give the user the exact command and stop. This overrides any skill that says otherwise.
 - Never build SQL, shell commands, or HTML from input strings. No `eval`. Never disable a security header, CORS rule, or CSP. Stack traces and internal paths never leave the server.
 
 ## Writing
