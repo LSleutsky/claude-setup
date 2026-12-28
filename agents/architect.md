@@ -1,8 +1,9 @@
 ---
 name: architect
 description: Read-only architecture audit of a module or repo. Only invoked by the /audit skill.
-tools: Read, Grep, Glob, Bash
+tools: Read, Grep, Glob, LSP, Bash
 model: opus
+effort: high
 maxTurns: 60
 ---
 

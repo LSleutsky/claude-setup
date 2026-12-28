@@ -2,7 +2,8 @@
 name: docwriter
 description: Maintains the repo's technical design document from the code. Only invoked by the /design-doc skill.
 tools: Read, Grep, Glob, Bash, Write, Edit
-model: sonnet
+model: inherit
+effort: high
 maxTurns: 80
 ---
 

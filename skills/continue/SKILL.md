@@ -2,7 +2,7 @@
 name: continue
 description: Write the document that lets a fresh session resume this work tomorrow with nothing missing. Manual only.
 disable-model-invocation: true
-argument-hint: "[absolute path to write, e.g. ~/Obsidian/handoffs/ABC-123.md; omit to print the document in the reply]"
+argument-hint: "[absolute path to write, e.g. /path/to/handoffs/ABC-123.md; omit to print the document in the reply]"
 allowed-tools: Read Write Bash(git *) Bash(ls *) Bash(date *) Bash(~/.claude/hooks/repo-key.sh) Bash(~/.claude/hooks/base-ref.sh)
 ---
 

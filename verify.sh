@@ -64,40 +64,70 @@ check "plugins requested" "$(grep -c 'plugin install' "$scratch/plugins.log")" "
 
 # 2. Hooks, fed the input Claude Code sends.
 repo="$scratch/app"
-mkdir -p "$repo/src"
+mkdir -p "$repo/src" "$repo/db/migrations"
 git -C "$repo" init -q
 printf '{"dependencies":{"next":"16.0.0","react-native":"0.80.0"}}\n' >"$repo/package.json"
 hooks="$claude_home/hooks"
 export CLAUDE_PROJECT_DIR="$repo"
 event() { jq -cn --arg cwd "$repo" --argjson extra "$1" '{session_id:"v",cwd:$cwd} + $extra'; }
 bash_guard() { event "$(jq -cn --arg c "$1" '{tool_input:{command:$c}}')" | "$hooks/bash-guard.sh" 2>/dev/null; echo $?; }
+bash_guard_decision() {
+  local out
+  out=$(event "$(jq -cn --arg c "$1" '{tool_input:{command:$c}}')" | "$hooks/bash-guard.sh" 2>/dev/null)
+  if [ -z "$out" ]; then echo "allow"; else printf '%s' "$out" | jq -r '.hookSpecificOutput.permissionDecision // "allow"'; fi
+}
 check "bash-guard: env file" "$(bash_guard 'cat apps/web/.env.local')" "2"
 check "bash-guard: example env file" "$(bash_guard 'cat .env.example')" "0"
 check "bash-guard: ssh key" "$(bash_guard 'cat ~/.ssh/id_ed25519')" "2"
+check "bash-guard: service account json" "$(bash_guard 'cat service-account-prod.json')" "2"
 check "bash-guard: wrapped git push" "$(bash_guard 'bash -c "git push"')" "2"
+check "bash-guard: wrapped gh pr merge" "$(bash_guard 'bash -c "gh pr merge 1"')" "2"
 check "bash-guard: git status" "$(bash_guard 'git status --short')" "0"
 check "bash-guard: sudo" "$(bash_guard 'sudo ls')" "2"
 check "bash-guard: wrapped sudo" "$(bash_guard 'bash -c "/usr/bin/sudo ls"')" "2"
 check "bash-guard: pkexec" "$(bash_guard 'true && pkexec ls')" "2"
-check "bash-guard: alias that hides sudo" "$(bash_guard 'pacupdate')" "2"
-check "bash-guard: pacman query" "$(bash_guard 'pacman -Qo /etc/passwd')" "0"
+check "bash-guard: AUR helper" "$(bash_guard 'paru -Syu')" "2"
 check "bash-guard: write to a lockfile" "$(bash_guard 'echo x > package-lock.json')" "2"
+check "bash-guard: write to a migration" "$(bash_guard 'echo x > migrations/001.sql')" "2"
+check "bash-guard: read migration redirecting elsewhere" "$(bash_guard 'grep foo migrations/001.sql > /tmp/out')" "0"
+check "bash-guard: wrapped rm -rf asks" "$(bash_guard_decision 'cd dist && rm -rf tmp')" "ask"
+check "bash-guard: bun add asks" "$(bash_guard_decision 'bun add zod')" "ask"
+check "bash-guard: uv sync asks" "$(bash_guard_decision 'uv sync')" "ask"
+check "bash-guard: poetry add asks" "$(bash_guard_decision 'poetry add httpx')" "ask"
+check "bash-guard: git -C reset asks" "$(bash_guard_decision 'git -C . reset --hard')" "ask"
 
-# Prints the exit code, then "ask" when the hook asks the user.
-write_guard() { event "$(jq -cn --arg p "$1" '{tool_input:{file_path:$p}}')" | "$hooks/write-guard.sh" 2>/dev/null | jq -r .hookSpecificOutput.permissionDecision; echo "${PIPESTATUS[1]}"; }
-check "write-guard: env file" "$(write_guard "$repo/.env")" "2"
-check "write-guard: file in the repo" "$(write_guard "$repo/src/a.ts")" "0"
-check "write-guard: migration asks" "$(write_guard "$repo/db/migrations/1.sql" | head -n 1)" "ask"
-check "write-guard: outside the repo asks" "$(write_guard /etc/hosts | head -n 1)" "ask"
-check "write-guard: additionalDirectories" "$(write_guard /work/shared/a.ts)" "0"
+# Prints the exit code, or "ask"/"allow" when the hook exits 0.
+file_guard() {
+  local tool="$1" path="$2" out rc
+  out=$(event "$(jq -cn --arg t "$tool" --arg p "$path" '{tool_name:$t,tool_input:{file_path:$p}}')" | "$hooks/file-guard.sh" 2>/dev/null)
+  rc=$?
+  if [ "$rc" -ne 0 ]; then echo "$rc"; elif [ -z "$out" ]; then echo "allow"; else printf '%s' "$out" | jq -r '.hookSpecificOutput.permissionDecision // "allow"'; fi
+}
+check "file-guard: Read .env blocked" "$(file_guard Read "$repo/.env")" "2"
+check "file-guard: Read nested .env.local blocked" "$(file_guard Read "$repo/apps/web/.env.local")" "2"
+check "file-guard: Read .env.example allowed" "$(file_guard Read "$repo/.env.example")" "allow"
+check "file-guard: Read service-account blocked" "$(file_guard Read "$repo/service-account.json")" "2"
+check "file-guard: Read ~/.ssh blocked" "$(file_guard Read '~/.ssh/id_ed25519')" "2"
+check "file-guard: Read outside repo allowed" "$(file_guard Read /etc/hosts)" "allow"
+check "file-guard: Edit ~/.claude/settings.json blocked" "$(file_guard Edit '~/.claude/settings.json')" "2"
+check "file-guard: Write env file blocked" "$(file_guard Write "$repo/.env")" "2"
+check "file-guard: Write file in repo allowed" "$(file_guard Write "$repo/src/a.ts")" "allow"
+check "file-guard: Write migration asks" "$(file_guard Write "$repo/db/migrations/1.sql")" "ask"
+check "file-guard: Write outside repo asks" "$(file_guard Write /etc/hosts)" "ask"
+check "file-guard: additionalDirectories allowed" "$(file_guard Write /work/shared/a.ts)" "allow"
 event '{"directory":"/work/added"}' | "$hooks/add-dir.sh"
-check "write-guard: directory added this session" "$(write_guard /work/added/a.ts)" "0"
+check "file-guard: directory added this session allowed" "$(file_guard Write /work/added/a.ts)" "allow"
 
 printf 'app context line\n' >"$claude_home/context/app.md"
 check "session-context injects the context file" "$(cd "$repo" && "$hooks/session-context.sh" | grep -c 'app context line')" "1"
 check "stack-rules first is React Native" "$("$hooks/stack-rules.sh" first | grep -cF "$(head -n 1 "$repo_dir/stacks/react-native.md")")" "1"
-check "stack-rules rest is Next.js" "$("$hooks/stack-rules.sh" rest | grep -cF "$(head -n 1 "$repo_dir/stacks/nextjs.md")")" "1"
-check "pre-compact gives git state" "$("$hooks/pre-compact.sh" | grep -c '^Git state now')" "1"
+check "stack-rules rest has Next.js and web accessibility" "$("$hooks/stack-rules.sh" rest | grep -cE '^# (Next\.js|Accessibility)')" "2"
+# Pure React Native repo must NOT load web DOM accessibility or web-platform stacks.
+rn_only="$scratch/rn-only"
+mkdir -p "$rn_only"
+printf '{"dependencies":{"react-native":"0.82.0"}}\n' >"$rn_only/package.json"
+check "stack-rules excludes web DOM rules on pure React Native" "$(CLAUDE_PROJECT_DIR="$rn_only" "$hooks/stack-rules.sh" | grep -cE '^# (Accessibility|Web platform)')" "0"
+check "pre-compact gives git state and invariants" "$("$hooks/pre-compact.sh" | grep -cE '^Git state now|^- Invariants:')" "2"
 
 git -C "$repo" add -A
 git -C "$repo" -c user.name=v -c user.email=v@v -c commit.gpgsign=false commit -qm init
@@ -107,6 +137,81 @@ event "$(jq -cn --arg p "$repo/src/big.ts" '{tool_input:{file_path:$p}}')" | "$h
 event '{"stop_hook_active":false,"last_assistant_message":"done"}' | "$hooks/stop-check.sh" 2>"$scratch/stop.err"
 check "stop-check blocks an over-budget turn" "$?" "2"
 check "stop-check names the budget" "$(has "$scratch/stop.err" 'The budget is 150 added lines')" "yes"
+event '{"stop_hook_active":true,"last_assistant_message":"done"}' | "$hooks/stop-check.sh" 2>/dev/null
+check "stop-check lets the justified turn end" "$?" "0"
+
+# Test files do not trip the non-test bloat budget.
+event '{}' | "$hooks/turn-start.sh"
+seq 1 200 | sed 's/^/export const t/; s/$/ = 1/' >"$repo/src/big.test.ts"
+event '{"stop_hook_active":false}' | "$hooks/stop-check.sh" 2>/dev/null
+check "stop-check excludes test files from bloat budget" "$?" "0"
+rm -f "$repo/src/big.test.ts"
+
+# Net-negative refactors do not trip line_budget.
+seq 1 220 | sed 's/^/export const old/; s/$/ = 1/' >"$repo/src/shrink.ts"
+git -C "$repo" add src/shrink.ts
+git -C "$repo" -c user.name=v -c user.email=v@v -c commit.gpgsign=false commit -qm shrink-base
+event '{}' | "$hooks/turn-start.sh"
+seq 1 160 | sed 's/^/export const clean/; s/$/ = 1/' >"$repo/src/shrink.ts"
+event '{"stop_hook_active":false}' | "$hooks/stop-check.sh" 2>/dev/null
+check "stop-check allows net-negative refactor over 150 added lines" "$?" "0"
+git -C "$repo" checkout -- src/shrink.ts
+
+# Multi-turn slop isolation + POSIX octal em-dash + tightened narrating comment checks.
+printf 'export const keep = 1;\n' >"$repo/src/tracked.ts"
+git -C "$repo" add src/tracked.ts
+git -C "$repo" -c user.name=v -c user.email=v@v -c commit.gpgsign=false commit -qm tracked
+event '{}' | "$hooks/turn-start.sh"
+printf 'export const x = input as unknown as User;\n' >>"$repo/src/tracked.ts"
+event '{"stop_hook_active":false}' | "$hooks/stop-check.sh" 2>/dev/null
+check "turn 1 catches cast in tracked file" "$?" "2"
+event '{"stop_hook_active":true}' | "$hooks/stop-check.sh" 2>/dev/null
+check "turn 1 ends cleanly" "$?" "0"
+event '{}' | "$hooks/turn-start.sh"
+printf '// Fixed header height\nexport const label = "\303\227";\n' >>"$repo/src/tracked.ts"
+event '{"stop_hook_active":false}' | "$hooks/stop-check.sh" 2>/dev/null
+check "turn 2 ignores prior cast and valid UI copy/comment" "$?" "0"
+event '{}' | "$hooks/turn-start.sh"
+printf '// AI dash \342\200\224 slop\n' >>"$repo/src/tracked.ts"
+event '{"stop_hook_active":false}' | "$hooks/stop-check.sh" 2>/dev/null
+check "stop-check catches AI em-dash in code" "$?" "2"
+event '{"stop_hook_active":true}' | "$hooks/stop-check.sh" 2>/dev/null
+
+# Project-reference tsconfig ("files": []) invokes tsc -p <ref> --noEmit, never tsc -b --noEmit.
+mkdir -p "$repo/node_modules/.bin"
+cat >"$repo/node_modules/.bin/tsc" <<'EOF'
+#!/bin/sh
+for arg in "$@"; do
+  if [ "$arg" = "-b" ]; then
+    echo "error TS5094: Compiler option '--noEmit' may not be used with '--build'."
+    exit 1
+  fi
+done
+exit 0
+EOF
+chmod +x "$repo/node_modules/.bin/tsc"
+printf 'node_modules\n' >"$repo/.gitignore"
+printf '{"files":[],"references":[{"path":"./tsconfig.app.json"}]}\n' >"$repo/tsconfig.json"
+printf '{}\n' >"$repo/tsconfig.app.json"
+event '{}' | "$hooks/turn-start.sh"
+printf 'export const ok = 1;\n' >"$repo/src/ref.ts"
+event '{"stop_hook_active":false}' | "$hooks/stop-check.sh" 2>/dev/null
+check "stop-check checks tsconfig references without tsc -b --noEmit" "$?" "0"
+
+# Monorepo stack-rules discovery from a subdirectory (sibling package.json + nested Cargo.toml).
+mono="$scratch/mono"
+mkdir -p "$mono/apps/web" "$mono/packages/api" "$mono/services"
+git -C "$mono" init -q
+printf '{"dependencies":{"next":"16.0.0"}}\n' >"$mono/apps/web/package.json"
+printf '{"dependencies":{"@nestjs/core":"11.0.0"}}\n' >"$mono/packages/api/package.json"
+git -C "$mono" add -A
+check "stack-rules finds sibling package from subdir" "$(CLAUDE_PROJECT_DIR="$mono/apps/web" "$hooks/stack-rules.sh" | grep -c '^# NestJS')" "1"
+if cargo --version >/dev/null 2>&1; then
+  cargo new -q --vcs none "$mono/services/worker" && printf 'axum = "0.8"\n' >>"$mono/services/worker/Cargo.toml"
+  git -C "$mono" add services/worker/Cargo.toml
+  check "stack-rules picks nested Cargo.toml in polyglot repo" "$(CLAUDE_PROJECT_DIR="$mono/apps/web" "$hooks/stack-rules.sh" | grep -c '^# Axum')" "1"
+fi
+
 printf '{"model":{"display_name":"Model"},"workspace":{"current_dir":"%s"}}' "$repo" | "$hooks/statusline.sh" >"$scratch/status.out" 2>"$scratch/status.err"
 check "statusline renders" "$(has "$scratch/status.out" Model)$(wc -c <"$scratch/status.err" | tr -d ' ')" "yes0"
 event '{}' | "$hooks/session-end.sh"

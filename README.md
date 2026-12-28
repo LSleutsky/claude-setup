@@ -44,9 +44,9 @@ herdr integration status | grep claude # current
 ## What loads when
 
 - `global.md`, installed as `~/.claude/CLAUDE.md`: every session, every machine. Judgement rules only, under 100 lines.
-- `rules/*.md`: when Claude touches a matching file (`paths` in the frontmatter). JavaScript and TypeScript, TypeScript types, React, Rust, tests, accessibility, web platform, security.
-- `stacks/*.md`: at session start, chosen from `package.json` and `Cargo.toml` dependencies, because a `.tsx` screen and a `.tsx` web component look the same. React Native, Next.js, React Router, NestJS, TanStack, Tailwind, Tokio, Axum, SQLx, Clap. In a monorepo every workspace's dependencies count, so a repo with a web app and a mobile app loads both.
-- `hooks/`: deterministic. Before any compaction, manual or automatic, tell the summary what to keep and give it the real git state. Snapshot the repo at each prompt, and when the turn ends lint, format, and typecheck everything the turn changed by any tool (rustfmt and clippy for Rust) and hold it to a budget of 150 added lines, 8 files, and fewer than 3 new files (over it, the turn cannot end until every addition is deleted or justified). Scan the added lines for non-ASCII, empty catches, debug output, lint and type suppressions, `any`, focused or skipped tests, comments narrating the change, commented-out code, new `TODO`, `FIXME`, or `XXX` markers, `todo!` or `unimplemented!`, Tailwind classes removed in v4, and removed assertions, each of which must be fixed or justified; in a turn over budget, also new classes, types, exports, and `try` blocks. Block env and credential files, lockfiles, settings files, and every git command that stages, stashes, commits, or pushes, and every command that asks for a password (`sudo`, `pkexec`), prompt before migrations and writes outside the working directories, inject the repo context at start.
+- `rules/*.md`: when Claude touches a matching file (`paths` in the frontmatter). JavaScript and TypeScript, TypeScript types, React, Rust, tests, security.
+- `stacks/*.md`: at session start, chosen from `package.json` and `Cargo.toml` dependencies across the repo (including nested workspaces), because a `.tsx` screen and a `.tsx` web component look the same. React Native, Next.js, React Router, NestJS, TanStack, Tailwind, Web Accessibility, Web Platform, Tokio, Axum, SQLx, Clap. Web DOM accessibility and web-platform rules load only on web repos, never pure React Native.
+- `hooks/`: deterministic. Before any compaction, manual or automatic, tell the summary what to keep (including invariants) and give it the real git state. Snapshot the repo and baseline diff at each prompt, and when the turn ends run the slop scan before formatting against only the lines added this turn, then format, lint, and typecheck everything changed, scoped to changed monorepo packages and changed Rust crates (`rustfmt` and `cargo clippy -p`). Hold non-test additions to 150 net-positive added lines, 8 files, and fewer than 3 new files (test files and net-negative refactors are never penalized). Scan added lines for AI typographic punctuation (and non-ASCII in prose), empty catches, debug output, lint and type suppressions, `any`, `as unknown as`, focused or skipped tests, comments narrating the change, commented-out code, new `TODO`, `FIXME`, or `XXX` markers, `todo!` or `unimplemented!`, Tailwind classes removed in v4, and removed test assertions; in a turn over budget, also new classes, types, exports, and `try` blocks. Block reading or writing env and credential files, writing lockfiles, `.git/`, and settings files, every git command that stages, stashes, commits, or pushes (and `gh pr merge`), and every command that asks for a password (`sudo`, `pkexec`); prompt before migrations, wrapped dependency/destructive commands, and writes outside the working directories; inject the repo context at start.
 - Skills with `disable-model-invocation: true` cost nothing until you type them.
 
 ## Writing outside the current repo
@@ -57,11 +57,11 @@ A write outside the current repo prompts you, with the path and the reason, in e
 - Every session on this machine: add the path to `permissions.additionalDirectories` in `~/.claude/settings.json`. The installer preserves it.
 
 ```bash
-jq '.permissions.additionalDirectories = ["/path/to/bff", "/path/to/obsidian/handoffs"]' \
+jq '.permissions.additionalDirectories = ["/path/to/bff", "/path/to/handoffs"]' \
   ~/.claude/settings.json > /tmp/s && mv /tmp/s ~/.claude/settings.json
 ```
 
-Env files, lockfiles, anything under `.git/`, and Claude Code settings files stay blocked everywhere; you edit those by hand. A migration prompts, so approve it only when you asked for one. The installed setup under `~/.claude` prompts with a warning that the next `bash install.sh` overwrites it: it changes here, then `bash install.sh`. Destructive commands (`rm -rf`, `git reset --hard`, `git clean`, `git rebase`, and the like) prompt before they run.
+Env files, credential files, lockfiles, anything under `.git/`, and Claude Code settings files stay blocked everywhere; you edit those by hand. A migration prompts, so approve it only when you asked for one. The installed setup under `~/.claude` prompts with a warning that the next `bash install.sh` overwrites it: it changes here, then `bash install.sh`. Destructive commands (`rm -rf`, `git reset --hard`, `git clean`, `git rebase`, and the like) prompt before they run.
 
 ## A repo that already has a `.claude` folder
 
@@ -72,8 +72,8 @@ Env files, lockfiles, anything under `.git/`, and Claude Code settings files sta
 In a TypeScript repo, run `claude`:
 
 - `/context all`: `~/.claude/CLAUDE.md` listed; no rule files yet.
-- Have Claude read a `.tsx`; `/context all` again: the javascript, typescript, react, accessibility, and web platform rules are listed.
-- `/hooks`: SessionStart (three), UserPromptSubmit, PreToolUse (two), PostToolUse, Stop, SessionEnd, DirectoryAdded under User settings. `/permissions`: allow and ask lists.
+- Have Claude read a `.tsx`; `/context all` again: the javascript, typescript, and react rules are listed (web accessibility and web platform load via `SessionStart` on web repos).
+- `/hooks`: SessionStart (three), UserPromptSubmit, PreToolUse (two), PostToolUse, Stop, PreCompact, SessionEnd, DirectoryAdded under User settings. `/permissions`: allow and ask lists.
 - `/` shows `ac`, `audit`, `continue`, `debug`, `design`, `design-doc`, `handoff`, `log`, `map`, `note`, `pr`, `review`.
 - Ask for an unused variable in a `.ts` file: Claude receives the lint output and removes it.
 - Ask for a string assigned to a number: ending the turn surfaces the `tsc` error.
@@ -103,7 +103,7 @@ Read the file it shows. Fix anything wrong with `/note` or by editing `~/.claude
 
 **Review.** `/review` reviews every file changed since the default branch (origin's `HEAD`, else `main`, `master`, or `develop`) plus uncommitted changes, like a PR review: defects only, over-engineering included, each one verified against the code, at most ten. `No findings.` is the normal result for sound work. Approve by number; it applies only those. The bundled `/code-review [low|medium|high|xhigh]` is a second opinion that also checks `CLAUDE.md` rules and leaves out nits on Opus 5.5; `--fix` applies its findings, and only `ultra` costs money. The bundled `/simplify` hunts for reuse and may extract shared code; the deletion pass is `/review`.
 
-**Stopping for the day mid-plan.** `/continue ~/Obsidian/handoffs/ABC-123.md`, or `/continue` alone to print it in the reply. It writes a document with the task, the plan with each phase's status, decisions, what is verified, and the exact next action. Next session, in the same repo: `/ac` and paste the document. It starts at the next action with no questions. The folder must be writable: `/add-dir` it, or put it in `additionalDirectories`.
+**Stopping for the day mid-plan.** `/continue /path/to/handoffs/ABC-123.md`, or `/continue` alone to print it in the reply. It writes a document with the task, the plan with each phase's status, decisions, what is verified, and the exact next action. Next session, in the same repo: `/ac` and paste the document. It starts at the next action with no questions. The folder must be writable: `/add-dir` it, or put it in `additionalDirectories`.
 
 **A change that needs other repos.** `/handoff`. From the AC and the plan it already knows which repos must change and what each must provide; it reads each target through `explorer`, fills a verified contract, and prints one handoff per repo. Open a session in each repo and paste its handoff into `/ac`. Own plan, own review, own commit messages. Code against a contract only after it landed.
 

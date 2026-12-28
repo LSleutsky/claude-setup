@@ -3,8 +3,8 @@
 | When | Why | Command |
 |---|---|---|
 | New machine | Build `~/.claude` from this repo | `git clone <repo> ~/dev/claude-setup && cd ~/dev/claude-setup && bash install.sh` |
-| Every new machine | The TypeScript LSP plugin needs `typescript-language-server` on PATH, or it silently does nothing. It runs on `tsserver`, which TypeScript 7 no longer ships, so TypeScript stays on 6 | `sudo pacman -S typescript-language-server` or `npm install -g typescript-language-server typescript@6`, then `command -v typescript-language-server tsserver` prints two paths |
-| New machine | The Rust LSP plugin needs `rust-analyzer` on PATH | `sudo pacman -S rust-analyzer` or `rustup component add rust-analyzer` |
+| Every new machine | The TypeScript LSP plugin needs `typescript-language-server` on PATH, or it silently does nothing. It runs on `tsserver`, which TypeScript 7 no longer ships, so TypeScript stays on 6 | `npm install -g typescript-language-server typescript@6`, then `command -v typescript-language-server tsserver` prints two paths |
+| New machine | The Rust LSP plugin needs `rust-analyzer` on PATH | `rustup component add rust-analyzer` |
 | Work machine | Read and write sibling repos and the handoff folder without prompts | `jq '.permissions.additionalDirectories = [...]' ~/.claude/settings.json` |
 | After any edit to this repo | Push the change to `~/.claude` | `bash install.sh` |
 | Something seems ignored | See what loaded and what is registered | `/context` `/hooks` `/permissions` |
@@ -38,7 +38,7 @@
 
 | When | Why | Command |
 |---|---|---|
-| Day ends mid-plan, or a phase is committed and context is past 50% | Write everything the next session needs | `/continue <path in Obsidian>` |
+| Day ends mid-plan, or a phase is committed and context is past 50% | Write everything the next session needs | `/continue <path>` |
 | Mid-phase, over about 75%, and `/continue` is not practical | `hooks/pre-compact.sh` tells the summary what to keep, here and when compaction runs by itself at about 92% | `/compact`, plus anything unusual to keep |
 | Next session | Pick up at the exact next action, no questions | `/ac <paste the Continue document>` |
 | Claude must write to another repo or the handoff folder this session | Approve the prompt once, or unlock the directory for the session | approve, or `/add-dir <path>` |
@@ -55,7 +55,7 @@
 
 | When | Why | Command |
 |---|---|---|
-| Greenfield | One-page design; slice 1 goes to `/ac` | `/design <what you want>` |
+| Greenfield | One-page design with invariants; slice 1 goes to `/ac` | `/design <what you want>` |
 | A module has absorbed several tickets, or you inherit a repo | Cold look at the shape, not a diff | `/audit [path]` |
 
 ## Corrections
@@ -63,7 +63,7 @@
 | When | Why | Command |
 |---|---|---|
 | Same correction twice in a session | Context is polluted with failed attempts | `/clear`, then `/ac` again plus one line on what not to do |
-| Claude went the wrong way once | A correction leaves the failed attempt in context | `/rewind` to before that prompt and rephrase it; undo file changes with git, since file checkpointing is off |
+| Claude went the wrong way once | A correction leaves the failed attempt in context | `/rewind` to before that prompt (restores conversation and files) and rephrase |
 | Wrong everywhere, not just this repo | The rule belongs to you, not the repo | one sentence in `global.md` or the matching `rules/` file, `bash install.sh` |
 | A new JS or TS house convention | Lives with the language rules | a bullet under `## Conventions` in `rules/javascript.md`, `bash install.sh` |
 | Monthly | Keep every file earned | delete unflagged rules, stale notes, unused skills (`/skill-doctor`) |

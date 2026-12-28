@@ -22,6 +22,7 @@ manifest="$target/.claude-setup-manifest"
 installed_settings="$target/.claude-setup-settings.json"
 
 command -v jq >/dev/null 2>&1 || { echo "jq is required. Install it and rerun." >&2; exit 1; }
+command -v git >/dev/null 2>&1 || { echo "git is required. Install it and rerun." >&2; exit 1; }
 [ -f "$repo_dir/global.md" ] || { echo "run this from the setup repo" >&2; exit 1; }
 
 mkdir -p "$target/rules" "$target/stacks" "$target/hooks" "$target/skills" "$target/agents" "$target/context" "$target/worklogs" "$target/docs" "$target/plans" "$backups"
@@ -44,15 +45,12 @@ merged=$(jq -n --argjson existing "$existing" --argjson other_hooks "$other_hook
   reduce ($other_hooks | to_entries[]) as $event ($existing * $repo[0]; .hooks[$event.key] += $event.value)') ||
   { echo "$repo_dir/settings.json could not be merged; nothing was changed." >&2; exit 1; }
 
-# Omarchy links CLAUDE.md to the file every agent shares; cp would write through the link and overwrite that file.
-if [ -L "$target/CLAUDE.md" ] && [ "$target/CLAUDE.md" -ef "$HOME/.agents/AGENTS.md" ]; then
-  rm -f "$target/CLAUDE.md"
-fi
+# Omarchy links CLAUDE.md to the file every agent shares; cp would write through a link and overwrite its target.
+[ ! -L "$target/CLAUDE.md" ] || rm -f "$target/CLAUDE.md"
 
-backup="$backups/$(date +%Y%m%d-%H%M%S)"
-mkdir -p "$backup"
+backup=$(mktemp -d "$backups/$(date +%Y%m%d-%H%M%S).XXXXXX")
 for owned in CLAUDE.md settings.json rules stacks hooks skills agents; do
-  [ ! -e "$target/$owned" ] || cp -R "$target/$owned" "$backup/"
+  [ ! -e "$target/$owned" ] || cp -RP "$target/$owned" "$backup/"
 done
 find "$backups" -mindepth 1 -maxdepth 1 -type d | sort -r | tail -n +6 | while IFS= read -r old_backup; do
   rm -rf "$old_backup"
@@ -84,7 +82,7 @@ for skill_dir in "$repo_dir"/skills/*/; do
   skill_dir="${skill_dir%/}"
   skill_name=$(basename "$skill_dir")
   rm -rf "${target:?}/skills/$skill_name"
-  cp -R "$skill_dir" "$target/skills/$skill_name"
+  cp -RP "$skill_dir" "$target/skills/$skill_name"
   echo "skills/$skill_name" >>"$manifest.tmp"
 done
 for agent_file in "$repo_dir"/agents/*.md; do
@@ -96,15 +94,19 @@ mv "$manifest.tmp" "$manifest"
 find "$target/skills" "$target/agents" -name .DS_Store -delete
 
 printf '%s\n' "$merged" >"$target/settings.json.tmp"
+chmod 600 "$target/settings.json.tmp"
 mv "$target/settings.json.tmp" "$target/settings.json"
 cp "$repo_dir/settings.json" "$installed_settings"
 
 # `enabledPlugins` only enables, so every plugin it turns on is installed here; both commands succeed when already done.
-command -v claude >/dev/null 2>&1 || { echo "claude is not on PATH, so plugins were not installed. Install Claude Code and rerun." >&2; exit 1; }
-claude plugin marketplace add anthropics/claude-plugins-official
-jq -r '.enabledPlugins // {} | to_entries[] | select(.value == true) | .key' "$repo_dir/settings.json" | while IFS= read -r plugin; do
-  claude plugin install "$plugin"
-done
+if command -v claude >/dev/null 2>&1; then
+  claude plugin marketplace add anthropics/claude-plugins-official || echo "note: could not sync plugin marketplace (offline?); rerun install.sh when online" >&2
+  jq -r '.enabledPlugins // {} | to_entries[] | select(.value == true) | .key' "$repo_dir/settings.json" | while IFS= read -r plugin; do
+    claude plugin install "$plugin" || echo "note: could not install plugin $plugin; rerun install.sh when online" >&2
+  done
+else
+  echo "note: claude is not on PATH, so plugins were not installed. Install Claude Code and rerun." >&2
+fi
 
 echo "installed into $target (backup: $backup)"
 echo "verify in a repo: /context  /hooks  /permissions"

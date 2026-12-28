@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
-# PreToolUse hook (Edit|Write|NotebookEdit). Three outcomes:
+# PreToolUse hook (Read|Edit|Write|NotebookEdit). Three outcomes:
 #
-#   1. Blocked (exit 2, stderr to Claude): env files, lockfiles, anything under .git/, and Claude Code settings files.
-#      These change only by the user's hand or their own tool.
-#   2. Asked (JSON permissionDecision "ask", reason shown in the prompt): a migration, a file under the installed setup
-#      in ~/.claude, or a path outside the working directories. The user approves once in the prompt; /add-dir <path>
-#      stops the prompts for a directory for the rest of the session, permissions.additionalDirectories for good.
-#   3. Allowed: the current repo, the temp dir, the machine-local folders under ~/.claude (context, worklogs, docs,
-#      plans, projects), every path in permissions.additionalDirectories (user, project and local settings), and every
-#      directory added with /add-dir this session (recorded by add-dir.sh).
+#   1. Blocked (exit 2, stderr to Claude): reading or writing env or credential files, and writing lockfiles,
+#      anything under .git/, or Claude Code settings files. These change only by the user's hand or their own tool.
+#   2. Asked (JSON permissionDecision "ask", reason shown in the prompt): writing a migration, a file under the
+#      installed setup in ~/.claude, or a path outside the working directories. The user approves once in the prompt;
+#      /add-dir <path> stops the prompts for a directory for the rest of the session, permissions.additionalDirectories for good.
+#   3. Allowed: reads of non-sensitive files, and writes to the current repo, temp dir, machine-local folders under
+#      ~/.claude (context, worklogs, docs, plans, projects), permissions.additionalDirectories, and /add-dir paths.
 set -u
 
 block() {
@@ -21,15 +20,14 @@ ask() {
   exit 0
 }
 
-# Resolve a leading `~`, `.` and `..` as text, since the file may not exist yet.
+# Resolve `file://`, leading `~`, `.` and `..` as text, since the file may not exist yet.
 normalize() {
-  local path="$1"
+  local path="${1#file://}"
   case "$path" in
     "~" | "~/"*) path="$HOME${path#\~}" ;;
   esac
   local part
-  local -a parts
-  local -a kept=()
+  local -a parts kept=()
   IFS='/' read -r -a parts <<<"$path"
   for part in ${parts[@]+"${parts[@]}"}; do
     case "$part" in
@@ -43,26 +41,49 @@ normalize() {
   printf '/%s\n' "${kept[*]}"
 }
 
-command -v jq >/dev/null 2>&1 || block "jq is missing, so the write guard cannot check this write. Install jq."
+command -v jq >/dev/null 2>&1 || block "jq is missing, so the file guard cannot check this call. Install jq."
 input=$(cat)
-file_path=$(jq -r '.tool_input.file_path // .tool_input.notebook_path // empty' <<<"$input" 2>/dev/null) ||
-  block "the hook input is not valid JSON."
-session_id=$(jq -r '.session_id // empty' <<<"$input")
-project_dir="${CLAUDE_PROJECT_DIR:-$(jq -r '.cwd // empty' <<<"$input")}"
+jq -e . >/dev/null 2>&1 <<<"$input" || block "the hook input is not valid JSON."
+tool_name=""
+file_path=""
+session_id=""
+cwd=""
+{
+  IFS= read -r -d '' tool_name || true
+  IFS= read -r -d '' file_path || true
+  IFS= read -r -d '' session_id || true
+  IFS= read -r -d '' cwd || true
+} < <(jq -j '[
+  (.tool_name // ""),
+  (.tool_input.file_path // .tool_input.notebook_path // ""),
+  (.session_id // ""),
+  (.cwd // "")
+] | map(tostring + "\u0000") | add' <<<"$input" 2>/dev/null || true)
+
+project_dir="${CLAUDE_PROJECT_DIR:-$cwd}"
 [ -n "$file_path" ] && [ -n "$project_dir" ] || block "the hook input has no file path or project directory."
 
+file_path="${file_path#file://}"
 case "$file_path" in
-  /*) ;;
+  /* | "~" | "~/"*) ;;
   *) file_path="$project_dir/$file_path" ;;
 esac
 file_path=$(normalize "$file_path")
 project_dir=$(normalize "$project_dir")
 
-# 1. Sensitive files, checked on the basename and on any path segment. Example env files hold no secrets.
+# 1. Sensitive files, checked on reads and writes. Example env files hold no secrets.
 base_name=$(basename "$file_path")
 case "$base_name" in
   .env.example | .env.sample | .env.template) ;;
-  .env | .env.*) block "$file_path is an environment file. Say what must change and why, then stop; the user edits it." ;;
+  .env | .env.*) block "$file_path is an environment file and stays out of the session. Read .env.example for variable names, or say what must change and stop; the user edits it." ;;
+  .npmrc | .netrc | .envrc | .envrc.* | .git-credentials | .pypirc | .pgpass | .my.cnf | *.pem | *.key | *.p12 | *.pfx | *.jks | *.keystore | id_rsa* | id_ed25519* | id_ecdsa* | id_dsa* | *service-account*.json) block "$file_path is a credential file and stays out of the session. Ask the user." ;;
+esac
+case "$file_path" in
+  "$HOME"/.ssh/* | "$HOME"/.aws/* | "$HOME"/.config/gh/hosts.yml | "$HOME"/.docker/config.json | "$HOME"/.kube/config) block "$file_path is a credential file and stays out of the session. Ask the user." ;;
+esac
+[ "$tool_name" != "Read" ] || exit 0
+
+case "$base_name" in
   package-lock.json | pnpm-lock.yaml | yarn.lock | bun.lock | bun.lockb | Cargo.lock | go.sum | uv.lock | poetry.lock) block "$file_path is a lockfile. It changes only through the package manager; say what must change and stop." ;;
 esac
 case "$file_path" in

@@ -11,18 +11,36 @@
 # To add a language: one case branch below, plus one in stop-check.sh.
 set -u
 
-input=$(cat)
-file_path=$(jq -r '.tool_input.file_path // empty' <<<"$input")
-session_id=$(jq -r '.session_id // empty' <<<"$input")
-[ -n "$file_path" ] && [ -n "$session_id" ] || exit 0
+if [ "${1:-}" = "--file" ] && [ -n "${2:-}" ]; then
+  file_path="$2"
+else
+  input=$(cat)
+  file_path=""
+  session_id=""
+  cwd=""
+  if command -v jq >/dev/null 2>&1; then
+    {
+      IFS= read -r -d '' file_path || true
+      IFS= read -r -d '' session_id || true
+      IFS= read -r -d '' cwd || true
+    } < <(jq -j '[(.tool_input.file_path // ""), (.session_id // ""), (.cwd // "")] | map(tostring + "\u0000") | add' <<<"$input" 2>/dev/null || true)
+  fi
+  [ -n "$file_path" ] && [ -n "$session_id" ] || exit 0
+  file_path="${file_path#file://}"
+  case "$file_path" in
+    "~" | "~/"*) file_path="$HOME${file_path#\~}" ;;
+    /*) ;;
+    *) file_path="${CLAUDE_PROJECT_DIR:-${cwd:-$PWD}}/$file_path" ;;
+  esac
+  printf '%s\n' "$file_path" >>"${TMPDIR:-/tmp}/claude-edits-${session_id}"
+  [ "${1:-}" = "--record-only" ] && exit 0
+fi
 
 case "${file_path##*.}" in
   ts | tsx | mts | cts | js | jsx | mjs | cjs) family="js" ;;
   rs) family="rust" ;;
   *) family="other" ;;
 esac
-printf '%s\n' "$file_path" >>"${TMPDIR:-/tmp}/claude-edits-${session_id}"
-[ "${1:-}" = "--record-only" ] && exit 0
 
 repo_root=$(git -C "$(dirname "$file_path")" rev-parse --show-toplevel 2>/dev/null || printf '/')
 

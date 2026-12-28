@@ -11,6 +11,7 @@ Keep verbatim, under these headings:
 - Plan: the approved plan and its `Not doing:` line, each phase marked done, in progress, or not started. Say so if it was not approved.
 - Decisions: every decision, correction, and constraint the user gave, with its reason.
 - Contracts: every schema, API shape, and type the remaining work depends on, and which are unconfirmed.
+- Invariants: every invariant that must hold across states, retries, concurrency, or partial failure.
 - Open: unanswered questions, review items not yet applied or declined, and what waits on another repo.
 - Next action: the exact file, change, and check.
 

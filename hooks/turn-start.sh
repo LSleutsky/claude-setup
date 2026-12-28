@@ -5,12 +5,21 @@
 set -u
 
 input=$(cat)
-session_id=$(jq -r '.session_id // empty' <<<"$input")
-project_dir="${CLAUDE_PROJECT_DIR:-$(jq -r '.cwd // empty' <<<"$input")}"
+session_id=""
+cwd=""
+if command -v jq >/dev/null 2>&1; then
+  {
+    IFS= read -r -d '' session_id || true
+    IFS= read -r -d '' cwd || true
+  } < <(jq -j '[(.session_id // ""), (.cwd // "")] | map(tostring + "\u0000") | add' <<<"$input" 2>/dev/null || true)
+fi
+project_dir="${CLAUDE_PROJECT_DIR:-$cwd}"
 [ -n "$session_id" ] && [ -n "$project_dir" ] || exit 0
 
-snapshot="${TMPDIR:-/tmp}/claude-turn-start-${session_id}"
-rm -f "$snapshot"
+tmp="${TMPDIR:-/tmp}"
+snapshot="$tmp/claude-turn-start-${session_id}"
+baseline_diff="$tmp/claude-turn-diff-${session_id}"
+rm -f "$snapshot" "$baseline_diff"
 if root=$(git -C "$project_dir" rev-parse --show-toplevel 2>/dev/null); then
   {
     git -C "$root" diff --numstat HEAD -- 2>/dev/null
@@ -18,4 +27,5 @@ if root=$(git -C "$project_dir" rev-parse --show-toplevel 2>/dev/null); then
       printf 'U\t%s\t%s\n' "$(grep -Ic '' "$root/$path" 2>/dev/null)" "$path"
     done
   } >"$snapshot"
+  git -C "$root" diff -U0 HEAD -- >"$baseline_diff" 2>/dev/null || true
 fi

@@ -22,6 +22,7 @@ Problem      what this exists to do, one sentence
 Non-goals    three things someone might expect that this will not do
 Constraints  hard limits: platform, data residency, offline, budget, existing systems
 Data         the entities, their identities, and which one is the source of truth for what
+Invariants   what must always hold across states, retries, concurrency, or partial failure
 Boundaries   where data crosses a trust or system boundary, and what is validated there
 Flow         the main path, request to response, in five lines or fewer
 Failure      the three most likely failures and what the user sees for each

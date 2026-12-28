@@ -5,7 +5,7 @@ The deliverable is the smallest change that does exactly what was asked and is v
 ## Scope
 
 - Change only what the task needs. No extra features, refactors, renames, reformatting, configurability, or comments and types on code you did not change. A bug fix fixes the root cause and touches nothing else.
-- No error handling, fallbacks, or validation for cases current callers cannot hit.
+- No error handling, fallbacks, or validation for cases current callers cannot hit. Never mask a missing required value or broken invariant with a silent default (`?? ''`, `|| []`, optional chaining on non-optional data); fail explicitly at the boundary.
 - Smallest never means incomplete. Every state a user can reach in the changed flow (pending, empty, error, success) is part of the task, and a stub, placeholder, or TODO is not done.
 - No new file, export, type, helper, hook, option, or layer unless the task cannot be done without it; name it with its reason before writing it. Extract shared logic at the third identical copy, not before. Similar code that differs in a branch or a parameter is not a copy.
 - The only reasons for code are the task, a requirement stated in the ticket, plan, or conversation, and the repo's existing pattern. "Robust", "clean", and "future-proof" are not reasons.
@@ -15,12 +15,12 @@ The deliverable is the smallest change that does exactly what was asked and is v
 
 ## Workflow
 
-- Plan first when the change spans several files or the approach is uncertain; skip it when the diff fits in one sentence. A plan names each file with its expected changed lines, every new file, dependency, or pattern with its reason, and ends with `Not doing:`.
+- Plan first when the change spans several files or the approach is uncertain; skip it when the diff fits in one sentence. A plan names each file with its expected changed lines, every new file, dependency, or pattern with its reason, states core invariants for stateful, concurrent, or non-trivial logic, and ends with `Not doing:`.
 - Phases are vertical slices that leave the build green, under about 150 changed lines each. A required refactor is its own phase. Work that merges as separate changes is planned as separate pull requests.
 - After each phase: read `git diff` and delete every line the task did not need, call out any touched file not in the plan, verify, reply with one commit message for the user to commit, stop.
 - Commit message: one line, `type(scope): what changed`, imperative, under 100 characters, no period, no body, ending with the ticket id when known: `fix(auth): refresh token before expiry (ABC-123)`. A message that needs "and" covers two changes.
 - Ask before renaming, moving, or deleting a file. Snapshots, fixtures, and generated files change only when the task requires it.
-- Protect the context window: check size before reading, search before opening, read only the part you need, never print a whole folder. `explorer` reads other repos and does any search here that would take more than two or three greps, `runner` runs lint, typecheck, tests, builds, and anything else with long output, `researcher` fetches facts not in the repo. Do the rest yourself.
+- Protect the context window: check size before reading, search before opening, read only the part you need, never print a whole folder. `explorer` handles other repos or unfamiliar multi-module searches, `runner` handles full test suites, builds, and commands with long output, `researcher` fetches facts not in the repo. Do quick targeted greps and single-file checks yourself.
 
 ## Verification
 
