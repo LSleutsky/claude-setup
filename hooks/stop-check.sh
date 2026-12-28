@@ -402,7 +402,7 @@ if [ -n "$rust_paths" ] && command -v cargo >/dev/null 2>&1; then
     pkg_flags=()
     ws_pkgs=$(printf '%s\n' "$rust_paths" | while IFS= read -r path; do
       case "$path" in
-        "$root"/*)
+        ("$root"/*)
           pkg_dir=$(nearest_dir_with "$path" Cargo.toml "$root")
           if [ -n "$pkg_dir" ]; then
             awk '/^\[package\]/{in_pkg=1;next} /^\[/{in_pkg=0} in_pkg && /^name[[:space:]]*=/{sub(/^[^"]*"/,""); sub(/".*/,""); print; exit}' "$pkg_dir/Cargo.toml"
