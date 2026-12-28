@@ -61,7 +61,7 @@ project_root=$(git -C "$project_dir" rev-parse --show-toplevel 2>/dev/null || tr
 changes_since_snapshot() {
   [ -n "$project_root" ] && [ -f "$snapshot" ] || return 0
   {
-    git -C "$project_root" diff --numstat HEAD -- 2>/dev/null
+    git -C "$project_root" -c core.quotepath=false -c diff.relative=false diff --no-ext-diff --no-textconv --no-color --numstat HEAD -- 2>/dev/null
     git -C "$project_root" ls-files --others --exclude-standard | while IFS= read -r path; do
       printf 'U\t%s\t%s\n' "$(grep -Ic '' "$project_root/$path" 2>/dev/null)" "$path"
     done
@@ -86,7 +86,7 @@ change_for_recorded_edit() {
   local path="$1" root
   root=$(git -C "$(dirname "$path")" rev-parse --show-toplevel 2>/dev/null) || return 0
   if git -C "$root" ls-files --error-unmatch -- "$path" >/dev/null 2>&1; then
-    read -r added removed _ < <(git -C "$root" diff --numstat HEAD -- "$path")
+    read -r added removed _ < <(git -C "$root" -c core.quotepath=false -c diff.relative=false diff --no-ext-diff --no-textconv --no-color --numstat HEAD -- "$path")
     case "$added" in *[!0-9]* | '') added=0 ;; esac
     case "$removed" in *[!0-9]* | '') removed=0 ;; esac
     printf '%s\t%s\t0\t%s\n' "$added" "$removed" "$path"
@@ -120,7 +120,7 @@ if [ -z "$changes" ]; then
 fi
 
 # A new file identical to a tracked file deleted since HEAD was moved with `mv`, so it adds no lines and is not new.
-deleted_blobs=$(git -C "$project_root" diff --raw --no-abbrev --diff-filter=D HEAD 2>/dev/null | cut -d' ' -f3)
+deleted_blobs=$(git -C "$project_root" -c core.quotepath=false diff --no-ext-diff --no-textconv --no-color --raw --no-abbrev --diff-filter=D HEAD 2>/dev/null | cut -d' ' -f3)
 if [ -n "$deleted_blobs" ]; then
   changes=$(printf '%s\n' "$changes" | while IFS=$'\t' read -r added removed new path; do
     if [ "$new" = "1" ] && printf '%s\n' "$deleted_blobs" | grep -qxF "$(git hash-object "$path" 2>/dev/null)"; then
@@ -165,11 +165,12 @@ diff_lines() {
     return
   fi
   local cur_diff
-  cur_diff=$(git -C "$(dirname "$path")" diff -U0 HEAD -- "$path" 2>/dev/null | grep -E '^[+-]' | grep -vE '^(\+\+\+|---) ')
-  if [ -n "$project_root" ] && [ -f "$baseline_diff" ]; then
+  cur_diff=$(git -C "$(dirname "$path")" -c core.quotepath=false -c diff.mnemonicPrefix=false -c diff.noprefix=false -c diff.relative=false diff --no-ext-diff --no-textconv --no-color --src-prefix=a/ --dst-prefix=b/ -U0 HEAD -- "$path" 2>/dev/null | grep -E '^[+-]' | grep -vE '^(\+\+\+|---) ')
+  if [ -n "$project_root" ] && [ -s "$baseline_diff" ]; then
     case "$path" in
       "$project_root"/*)
-        local rel="${path#"$project_root"/}"
+        local root_prefix="$project_root/"
+        local rel=${path#"$root_prefix"}
         printf '%s\n' "$cur_diff" | awk -v target="+++ b/$rel" '
           FILENAME == ARGV[1] {
             if ($0 ~ /^diff --git /) { in_file = 0; next }
@@ -416,11 +417,12 @@ if [ -n "$rust_paths" ] && command -v cargo >/dev/null 2>&1; then
     else
       pkg_flags=(--workspace)
     fi
-    output=$(cd "$root" && cargo clippy "${pkg_flags[@]}" --all-targets --message-format short --quiet 2>&1)
+    output=$(cd "$root" && cargo clippy ${pkg_flags[@]+"${pkg_flags[@]}"} --all-targets --message-format short --quiet 2>&1)
     clippy_status=$?
     if [ "$clippy_status" -eq 0 ]; then
+      root_prefix="$root/"
       output=$(printf '%s\n' "$rust_paths" | while IFS= read -r path; do
-        case "$path" in ("$root"/*) printf '%s\n' "$output" | awk -v prefix="${path#"$root"/}:" 'index($0, prefix) == 1' ;; esac
+        case "$path" in ("$root"/*) rel=${path#"$root_prefix"}; printf '%s\n' "$output" | awk -v prefix="${rel}:" 'index($0, prefix) == 1' ;; esac
       done)
     fi
     if [ "$clippy_status" -ne 0 ] || [ -n "$output" ]; then
