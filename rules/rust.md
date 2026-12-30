@@ -47,9 +47,13 @@ The repo's existing way of doing each of these wins; these apply where it has no
 - New dependencies enable only the features used (`default-features = false` when the defaults are not needed). No API newer than the crate's `rust-version`.
 - Never `#[allow(...)]` to pass clippy; fix the code. When a lint is wrong for one item, `#[expect(clippy::name, reason = "...")]` on that item. No crate-level allows.
 
-## Docs
+## Comments and docs
 
-- `///` docs only in a crate whose public items already have them; there, on every public item you add. First line is one sentence on what it does. `# Errors` on a public function returning `Result`, `# Panics` on one that can panic. A doctest example only when use is unclear from the signature.
+- Write no comment by default. Add one `//` sentence only where a competent Rust reader would misread the code or break it by changing it: a reason the code cannot show, a required order, an invariant the types do not hold, a workaround and its cause. If a better name or type would say it, do that instead.
+- Never a comment that restates the code, labels a step or section, explains Rust or a library API, or describes a field, variant, or test whose name already says it.
+- A file already full of comments is not a pattern to match: the code you add follows these rules, and the existing comments stay as they are.
+- `///` only on items visible outside the crate, and only in a crate whose public items already have it: one sentence on what the signature does not show. `# Errors`, `# Panics`, and examples only where that crate's docs already carry them or its lints require them. No `//!` unless sibling modules have one.
+- Always kept: `// SAFETY:` and `# Safety` on `unsafe`, and `///` that is program output, such as `clap` help text.
 - Comments are `//`, never `/* */`.
 
 ## Tests
