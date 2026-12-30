@@ -27,6 +27,8 @@ Write one markdown document, at the path above when one is given, so that a new 
 
 Source of truth, in order: this conversation (the task, the approved plan, what was done, every decision), then the git facts above, then the plan file if this conversation used one. Nothing from memory of other sessions, nothing speculative.
 
+An `/ac` plan is usually saved already, in the ticket's spec note: `<Tickets>/<ticket id>/<ticket id> Spec.md`. `<Tickets>` is this session's additional working directory named `Tickets`, else the entry with that name in `permissions.additionalDirectories` of the main checkout's `.claude/settings.local.json`; the ticket id is the one in the branch name. Never look for the ticket in another project's folder. Read the note. When its `# Plan: <ticket id>` is this conversation's plan, apart from phase statuses and changes approved since, the document names the note and does not repeat the plan. In every other case (no note, no plan in it, a different plan) the document carries the whole plan.
+
 Shape, every section present, in this order:
 
 ```markdown
@@ -38,19 +40,23 @@ Ticket: <ABC-123 or none>. Commit messages: `type(scope): what changed (ABC-123)
 ## Start here
 1. `cd <absolute path>` and `git switch <branch>`. If `git rev-parse --short HEAD` is not `<sha>`, read `git log <sha>..HEAD --oneline` first; the user committed or changed something after this was written.
 2. Uncommitted at pause: <none | one line per file saying what is in it and whether it is finished, and the commit message they were handed, if any>. If `git status` is clean now and HEAD moved, the user committed them. If it is clean and HEAD is still `<sha>`, that work is not in this working tree: stop and say so.
-3. Next action: <phase N, step M: the file, the exact change, and the check that proves it | what the user owes before more code: approval of the plan below, or the numbers under Review>. Do not re-plan. Do not read beyond the files named here. Do not ask anything this document answers; every default below is a decision.
+3. Next action: <phase N, step M: the file, the exact change, and the check that proves it | what the user owes before more code: approval of the plan below, or the numbers under Review>. Read the plan first, where `## Plan` says it is. Do not re-plan. Do not read beyond the files named here. Do not ask anything this document answers; every default below is a decision.
 
 ## Task
 <the acceptance criteria as they stand now, every criterion added or changed mid-session included, or the handoff, or the request, verbatim>
 
 ## Plan (<approved <date> | NOT APPROVED: shown to the user, no answer yet>)
-<every phase's entry from the plan, verbatim, with its files, the criterion each change satisfies, and its check; the status goes on the heading>
-### Phase 1: <name>  DONE <date> (commit <sha>)
-### Phase 2: <name>  IN PROGRESS
-- done: <what, by file>
-- remaining: <what, by file, in order>
-### Phase 3: <name>  NOT STARTED
-Later pull requests: <one line each, as the plan lists them, or none>
+Plan text: <`<absolute path of the spec note>`, from `# Plan: <ticket id>` to `Open questions: none` | below>
+Approved but not in that text yet: <none | each change, in the user's words, and the phases it affects>
+
+Status, which overrides any status in the plan text:
+- Phase 1: <name>: DONE <date> (<commit <sha> | not committed>)
+- Phase 2: <name>: IN PROGRESS
+  - done: <what, by file>
+  - remaining: <what, by file, in order>
+- Phase 3: <name>: NOT STARTED
+
+<only when the plan text is not in a spec note: the whole plan, verbatim, from its `# Plan` line to its last line, everything outside the phases included>
 
 ## Review
 <none pending | the reviewer's numbered list for phase N, verbatim, and per number: applied, declined, or unanswered>
