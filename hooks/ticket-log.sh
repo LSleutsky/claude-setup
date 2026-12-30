@@ -44,17 +44,17 @@ folder=$(ticket_dir)
 warn() { [ -z "$1" ] || jq -cn --arg message "$1" '{systemMessage: $message}'; }
 
 # Saves the reply's plan, from `# Plan: <ticket id>` to `Open questions: none`, and prints the reason when it cannot.
-# Two Obsidian comments surround the plan in the note, and only the lines between them are ever replaced.
+# The same two lines find the last saved plan in the note, and only that plan is ever replaced.
 save_plan() {
-  local start='%% claude-plan:start %%' end='%% claude-plan:end %%' no_questions='^[#* ]*open questions[*]*:[* ]*none[.* ]*$'
-  local plan ticket spec starts=0 ends=0 start_line end_line separator="" draft
+  local no_questions='^[#* ]*open questions[*]*:[* ]*none[.* ]*$'
+  local plan ticket spec starts ends start_line end_line before draft
   plan=$(awk -v no_questions="$no_questions" '
     /^# Plan: [A-Z][A-Z0-9]+-[0-9]+/ { plan = ""; found = 1 }
     found { plan = plan $0 "\n" }
     found && tolower($0) ~ no_questions { printf "%s", plan; exit }' <<<"$text")
   if [ -z "$plan" ]; then
     [ -n "$folder" ] && tail -n 1 <<<"${text%$'\n'}" | grep -qiE "$no_questions" || return 0
-    printf 'The plan was not saved to the spec note: it has no "# Plan: %s" line. Ask for the full plan again.' "${folder##*/}"
+    printf 'The plan was not saved to the spec note, because it has no "# Plan: %s" line. If it is the plan for that ticket, ask for the full plan again.' "${folder##*/}"
     return
   fi
 
@@ -69,28 +69,29 @@ save_plan() {
   fi
 
   spec="$folder/$ticket Spec.md"
-  if [ -e "$spec" ]; then
-    read -r starts ends start_line end_line < <(awk -v start="$start" -v end="$end" '
-      { sub(/[ \t\r]+$/, "") }
-      $0 == start { starts++; start_line = NR }
-      $0 == end { ends++; end_line = NR }
-      END { print starts + 0, ends + 0, start_line + 0, end_line + 0 }' "$spec" 2>/dev/null)
-  fi
-  if [ "$starts $ends" = "0 0" ]; then
-    [ ! -s "$spec" ] || separator=$'\n\n'
-    printf '%s%s\n\n%s\n\n%s\n' "$separator" "$start" "$plan" "$end" 2>/dev/null >>"$spec" && return
-  elif [ "$starts $ends" = "1 1" ] && [ "$start_line" -lt "$end_line" ]; then
-    # Written beside the note and moved over it, so a failed write cannot cut the note short.
-    {
-      draft=$(mktemp "$folder/.spec.XXXXXX") && cp -p "$spec" "$draft" &&
-        { head -n "$start_line" "$spec" && printf '\n%s\n\n' "$plan" && tail -n "+$end_line" "$spec"; } >"$draft" &&
-        mv -f "$draft" "$spec" && return
-      rm -f "$draft"
-    } 2>/dev/null
-  else
-    printf 'The plan was not saved to %s: it needs one "%s" line above one "%s" line. Fix them or delete both, then ask for the full plan again.' "$spec" "$start" "$end"
-    return
-  fi
+  [ -e "$spec" ] || : 2>/dev/null >"$spec"
+  # Without a saved plan, the lines point just past the end of the note.
+  read -r starts ends start_line end_line < <(awk -v heading="^# Plan: $ticket([^0-9A-Za-z-]|\$)" -v no_questions="$no_questions" '
+    { sub(/[ \t\r]+$/, "") }
+    $0 ~ heading { starts++; start_line = NR }
+    starts && tolower($0) ~ no_questions { ends++; end_line = NR }
+    END { if (!starts) { start_line = NR + 1; end_line = NR }; print starts + 0, ends + 0, start_line, end_line }' "$spec" 2>/dev/null)
+  case "$starts $ends" in
+    "0 0" | "1 1" | " ") ;; # Blank when the note cannot be read; the write below then fails and says so.
+    *)
+      printf 'The plan was not saved to %s: below "# Plan: %s" it needs exactly one "Open questions: none" line, and that heading only once. Fix that or delete the old plan, then ask for the full plan again.' "$spec" "$ticket"
+      return
+      ;;
+  esac
+  # Written beside the note and moved over it, so a failed write cannot cut the note short.
+  {
+    draft=$(mktemp "$folder/.spec.XXXXXX") && cp -p "$spec" "$draft" &&
+      before=$(awk -v start_line="$start_line" 'NR < start_line' "$spec") &&
+      { [ -z "$before" ] || printf '%s\n\n' "$before"; } >"$draft" &&
+      { printf '%s\n' "$plan" && tail -n "+$((end_line + 1))" "$spec"; } >>"$draft" &&
+      mv -f "$draft" "$spec" && return
+    rm -f "$draft"
+  } 2>/dev/null
   printf 'The plan was not saved to %s. Use /copy to save it by hand.' "$spec"
 }
 warning=""

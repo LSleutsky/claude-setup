@@ -255,14 +255,19 @@ check "ticket-log: never creates a ticket folder" "$(ls "$tickets")" "ABC-123"
 spec="$tickets/ABC-123/ABC-123 Spec.md"
 reply() { ticket_log "$(jq -cn --arg text "$1" '{hook_event_name:"Stop",last_assistant_message:$text}')"; }
 plan() { printf '# Plan: %s\n\n%s\n\n%s' "$1" "$2" "${3:-Open questions: none}"; }
-printf -- '---\nticket: mine\n---\nmy text above' >"$spec"
+typed=$'---\nticket: mine\n---\nmy text above\n\n# Plan: ABC-1234'
+printf '%s\n\n\n\n' "$typed" >"$spec"
+cp "$spec" "$scratch/spec.before"
 reply "$(plan ABC-123 "Phase 1: draft" $'Open questions:\n1. Which one? Default: the first.')"
-check "spec: a plan with open questions is not saved" "$(cat "$spec")" $'---\nticket: mine\n---\nmy text above'
+check "spec: a plan with open questions is not saved" "$(cmp "$spec" "$scratch/spec.before" && echo same)" "same"
 check "spec: a saved plan prints nothing" "$(reply "$(plan ABC-123 'Phase 1: first \n & %s')")" ""
-printf 'my text below' >>"$spec"
-check "spec: the plan goes below what was typed" "$(grep -v '^$' "$spec" | tr '\n' ',')" '---,ticket: mine,---,my text above,%% claude-plan:start %%,# Plan: ABC-123,Phase 1: first \n & %s,Open questions: none,%% claude-plan:end %%,my text below,'
+check "spec: only the plan is added, one blank line below what was typed" "$(cat "$spec")" "$typed"$'\n\n# Plan: ABC-123\n\nPhase 1: first \\n & %s\n\nOpen questions: none'
+printf '\nmy text below' >>"$spec"
 reply "Intro"$'\n\n'"$(plan ABC-123 "Phase 1: second" '**Open questions:** none')"$'\n\n'"Outro"
-check "spec: a changed plan replaces only the plan" "$(grep -v '^$' "$spec" | tr '\n' ',')" '---,ticket: mine,---,my text above,%% claude-plan:start %%,# Plan: ABC-123,Phase 1: second,**Open questions:** none,%% claude-plan:end %%,my text below,'
+check "spec: a changed plan replaces only the plan" "$(cat "$spec")" "$typed"$'\n\n# Plan: ABC-123\n\nPhase 1: second\n\n**Open questions:** none\n\nmy text below'
+cp "$spec" "$scratch/spec.once"
+reply "$(plan ABC-123 "Phase 1: second" '**Open questions:** none')"
+check "spec: saving the same plan again changes nothing" "$(cmp "$spec" "$scratch/spec.once" && echo same)" "same"
 cp "$spec" "$scratch/spec.before"
 reply "just a reply"
 check "spec: a plan for another ticket warns" "$(reply "$(plan XYZ-9 other)" | jq -r .systemMessage)" "The XYZ-9 plan was not saved to a spec note: this branch is for ABC-123."
@@ -288,9 +293,12 @@ cp "$spec" "$scratch/spec.before"
 chmod 400 "$spec"
 check "spec: a failed write warns and keeps the note" "$(reply "$(plan ABC-123 lost)" | grep -c 'was not saved')$(cmp "$spec" "$scratch/spec.before" && echo same)" "1same"
 chmod 600 "$spec"
-printf '\n%%%% claude-plan:end %%%%\n' >>"$spec"
+printf '\nOpen questions: none\n' >>"$spec"
 cp "$spec" "$scratch/spec.before"
-check "spec: a duplicated marker warns and keeps the note" "$(reply "$(plan ABC-123 lost)" | grep -c 'was not saved')$(cmp "$spec" "$scratch/spec.before" && echo same)" "1same"
+check "spec: a second end line warns and keeps the note" "$(reply "$(plan ABC-123 lost)" | grep -c 'was not saved')$(cmp "$spec" "$scratch/spec.before" && echo same)" "1same"
+grep -vi 'open questions' "$scratch/spec.before" >"$spec"
+cp "$spec" "$scratch/spec.before"
+check "spec: a missing end line warns and keeps the note" "$(reply "$(plan ABC-123 lost)" | grep -c 'was not saved')$(cmp "$spec" "$scratch/spec.before" && echo same)" "1same"
 check "spec: no temp file is left behind" "$(ls -A "$tickets/ABC-123" "$tickets2/ABC-123" | grep -c '^\.spec')" "0"
 
 printf '{"model":{"display_name":"Model"},"workspace":{"current_dir":"%s"}}' "$repo" | "$hooks/statusline.sh" >"$scratch/status.out" 2>"$scratch/status.err"
