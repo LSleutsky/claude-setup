@@ -222,7 +222,12 @@ tickets="$scratch/My Vault/Tickets"
 mkdir -p "$tickets/ABC-123" "$repo/.claude"
 ticket_log() { event "$1" | "$hooks/ticket-log.sh"; }
 logged() { cat "$tickets/ABC-123"/Log\ *.md 2>/dev/null; }
-ticket_log '{"hook_event_name":"Stop","prompt_id":"p1","last_assistant_message":"no setting"}'
+not_logged() { ticket_log '{"hook_event_name":"Stop","last_assistant_message":"unsaved"}' | jq -r .systemMessage; }
+check "ticket-log: a branch without a ticket says nothing" "$(CLAUDE_PROJECT_DIR="$mono" not_logged)" ""
+check "ticket-log: only the end of a turn says it is not logging" "$(ticket_log '{"hook_event_name":"MessageDisplay","prompt_id":"p1","message_id":"m0","index":0,"final":true,"delta":"x"}')" ""
+check "ticket-log: a repo without the setting says so" "$(not_logged | grep -cF "ABC-123 are not being logged: this repo has no Tickets folder set")" "1"
+check "ticket-log: it says so once per session" "$(not_logged)" ""
+check "ticket-log: a new session says so again" "$(ticket_log '{"session_id":"v2","hook_event_name":"Stop","last_assistant_message":"unsaved"}' | grep -c 'not being logged')" "1"
 check "ticket-log: no setting writes nothing" "$(logged)" ""
 mkdir -p "$scratch/sibling/ABC-123" "$scratch/other/Tickets/BOTH-1" "$tickets/BOTH-1"
 jq -n --arg dir "$tickets" --arg sibling "$scratch/sibling" --arg other "$scratch/other/Tickets" '{permissions:{additionalDirectories:[$sibling, $dir, $other]}}' >"$repo/.claude/settings.local.json"
@@ -243,9 +248,12 @@ rm "$tickets/XYZ-9"/Log\ *.md
 mkdir "$tickets/XYZ-9/Log $(date +%Y-%m-%d).md"
 check "ticket-log: a failed write warns" "$(CLAUDE_PROJECT_DIR="$scratch/worktree" ticket_log '{"hook_event_name":"Stop","last_assistant_message":"lost"}' | jq -r '.systemMessage | startswith("Claude'"'"'s reply was not saved")')" "true"
 rm -r "$tickets/XYZ-9"
-CLAUDE_PROJECT_DIR="$scratch/worktree" ticket_log '{"hook_event_name":"Stop","last_assistant_message":"no folder"}'
+check "ticket-log: a missing ticket folder says which one" "$(CLAUDE_PROJECT_DIR="$scratch/worktree" not_logged | grep -cF "there is no XYZ-9 folder in ")" "1"
+mkdir "$tickets/XYZ-9"
+check "ticket-log: logging starts once the folder exists" "$(CLAUDE_PROJECT_DIR="$scratch/worktree" not_logged)$(cat "$tickets/XYZ-9"/Log\ *.md | grep -c unsaved)" "1"
+rm -r "$tickets/XYZ-9"
 git -C "$scratch/worktree" checkout -q -b BOTH-1
-CLAUDE_PROJECT_DIR="$scratch/worktree" ticket_log '{"hook_event_name":"Stop","last_assistant_message":"ambiguous"}'
+check "ticket-log: a ticket in two Tickets folders says so" "$(CLAUDE_PROJECT_DIR="$scratch/worktree" not_logged | grep -cF "have a BOTH-1 folder")" "1"
 check "ticket-log: a ticket in two Tickets folders writes nothing" "$(ls "$tickets/BOTH-1" "$scratch/other/Tickets/BOTH-1" | grep -c Log)" "0"
 check "ticket-log: other additionalDirectories are ignored" "$(ls "$scratch/sibling/ABC-123")" ""
 rmdir "$tickets/BOTH-1"

@@ -2,7 +2,8 @@
 # Appends each of Claude's replies to `Tickets/<ticket id>/Log YYYY-MM-DD.md`. The ticket id comes from the branch name.
 # The `Tickets` folder is the entry with that name in `permissions.additionalDirectories` of the main checkout's
 # `.claude/settings.local.json`, so subfolders and worktrees share it. Other entries are ignored.
-# Without that entry, a ticket id, or exactly one existing ticket folder it writes nothing. It only ever appends to that note.
+# Without that entry, a ticket id, or exactly one existing ticket folder it writes nothing, and on a ticket branch it says so
+# once per session. It only ever appends to that note.
 #   Stop            logs the reply that ends the turn, even when stop-check.sh then blocks it, and saves a final plan in
 #                   `<ticket id> Spec.md` in the same folder.
 #   MessageDisplay  keeps this turn's messages in a temp file, because Stop never sees text written before a tool call
@@ -25,21 +26,33 @@ command -v jq >/dev/null 2>&1 || exit 0
 messages="${TMPDIR:-/tmp}/claude-replies-${session_id}"
 [ "$event" != "Stop" ] || rm -f "$messages"
 
-# Prints the ticket's folder, or nothing when this repo or branch has none, or when more than one matches.
-ticket_dir() {
-  local project_dir="${CLAUDE_PROJECT_DIR:-$cwd}" main_checkout ticket dir found=""
+# Sets `folder` to the ticket's folder. On a ticket branch without exactly one, sets `not_logged` to what is missing instead.
+folder=""
+not_logged=""
+find_ticket_dir() {
+  local project_dir="${CLAUDE_PROJECT_DIR:-$cwd}" settings ticket dir searched=""
   ticket=$(git -C "$project_dir" branch --show-current 2>/dev/null | grep -oE '[A-Z][A-Z0-9]+-[0-9]+' | head -n 1)
   [ -n "$ticket" ] || return
-  main_checkout=$(git -C "$project_dir" worktree list --porcelain | sed -n '1s/^worktree //p')
+  settings="$(git -C "$project_dir" worktree list --porcelain | sed -n '1s/^worktree //p')/.claude/settings.local.json"
   while IFS= read -r dir; do
     case "$dir" in "~/"*) dir="$HOME/${dir#??}" ;; esac
+    searched="${searched:+$searched and }$dir"
     [ -d "$dir/$ticket" ] || continue
-    [ -z "$found" ] || return
-    found="$dir/$ticket"
-  done < <(jq -r '[.permissions.additionalDirectories[]? | sub("/+$"; "") | select(endswith("/Tickets"))] | unique[]' "$main_checkout/.claude/settings.local.json" 2>/dev/null)
-  printf '%s\n' "$found"
+    if [ -n "$folder" ]; then
+      folder=""
+      not_logged="Replies for $ticket are not being logged: $searched have a $ticket folder. Keep only this project's in permissions.additionalDirectories in $settings."
+      return
+    fi
+    folder="$dir/$ticket"
+  done < <(jq -r '[.permissions.additionalDirectories[]? | sub("/+$"; "") | select(endswith("/Tickets"))] | unique[]' "$settings" 2>/dev/null)
+  [ -z "$folder" ] || return
+  if [ -n "$searched" ]; then
+    not_logged="Replies for $ticket are not being logged: there is no $ticket folder in $searched. Create it, and logging starts with the next reply."
+  else
+    not_logged="Replies for $ticket are not being logged: this repo has no Tickets folder set. Add its full path to permissions.additionalDirectories in $settings, and logging starts with the next reply."
+  fi
 }
-folder=$(ticket_dir)
+find_ticket_dir
 
 warn() { [ -z "$1" ] || jq -cn --arg message "$1" '{systemMessage: $message}'; }
 
@@ -96,7 +109,16 @@ save_plan() {
 }
 warning=""
 [ "$event" != "Stop" ] || warning=$(save_plan)
-[ -n "$folder" ] || { warn "$warning"; exit 0; }
+if [ -z "$folder" ]; then
+  # The file holds the last reason shown, so each one shows once per session. A plan warning already covers this reply.
+  told="${TMPDIR:-/tmp}/claude-not-logged-${session_id}"
+  if [ "$event" = "Stop" ] && [ -z "$warning" ] && [ -n "$not_logged" ] && [ "$(cat "$told" 2>/dev/null)" != "$not_logged" ]; then
+    printf '%s\n' "$not_logged" >"$told"
+    warning="$not_logged"
+  fi
+  warn "$warning"
+  exit 0
+fi
 
 if [ "$event" = "MessageDisplay" ]; then
   # A message arrives in numbered batches whose hooks overlap, so each is one line, put in order when read.

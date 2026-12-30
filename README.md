@@ -71,7 +71,7 @@ In a repo with ticket branches, `hooks/ticket-log.sh` appends each of Claude's r
 { "permissions": { "additionalDirectories": ["/path/to/Project/Tickets"] } }
 ```
 
-The ticket id is the first `ABC-123` style token in the branch name, and its folder must already exist. Otherwise, in every repo without the entry, and when two `Tickets` folders both have the ticket, nothing is written. The script only appends to that note, and a failed write shows a warning.
+The ticket id is the first `ABC-123` style token in the branch name, and its folder must already exist. Otherwise, in every repo without the entry, and when two `Tickets` folders both have the ticket, nothing is written. On a ticket branch, the first reply of the session then shows a message naming what is missing; that reply is not logged, and logging starts with the next one after you fix it. The script only appends to that note, and a failed write shows a warning.
 
 A plan that starts with `# Plan: ABC-123` and ends with `Open questions: none`, as `/ac` writes it, is also saved to `ABC-123 Spec.md` in the same folder. The first one goes below whatever the note has. Each later plan for that ticket replaces the old one, from its `# Plan: ABC-123` line to its `Open questions: none` line, and nothing else, so keep those two lines and write your own text above or below them. A plan with open questions is never saved. When a plan cannot be saved, a warning says why.
 
