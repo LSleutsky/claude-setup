@@ -218,6 +218,16 @@
             "timeout": 5
           }
         ]
+      },
+      {
+        "matcher": "Agent",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/ticket-log.sh",
+            "timeout": 5
+          }
+        ]
       }
     ],
     "PostToolUse": [
@@ -239,6 +249,22 @@
             "type": "command",
             "command": "~/.claude/hooks/stop-check.sh",
             "timeout": 180
+          },
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/ticket-log.sh",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "MessageDisplay": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "~/.claude/hooks/ticket-log.sh",
+            "timeout": 5
           }
         ]
       }

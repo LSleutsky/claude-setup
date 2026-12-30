@@ -6,6 +6,7 @@
 | Every new machine | The TypeScript LSP plugin needs `typescript-language-server` on PATH, or it silently does nothing. It runs on `tsserver`, which TypeScript 7 no longer ships, so TypeScript stays on 6 | `npm install -g typescript-language-server typescript@6`, then `command -v typescript-language-server tsserver` prints two paths |
 | New machine | The Rust LSP plugin needs `rust-analyzer` on PATH | `rustup component add rust-analyzer` |
 | Work machine | Read and write sibling repos and the handoff folder without prompts | `jq '.permissions.additionalDirectories = [...]' ~/.claude/settings.json` |
+| Work repo with ticket notes | Append Claude's replies to the ticket's `Log YYYY-MM-DD.md` | add `/path/to/Project/Tickets` to `permissions.additionalDirectories` in the repo's `.claude/settings.local.json` |
 | After any edit to this repo | Push the change to `~/.claude` | `bash install.sh` |
 | Something seems ignored | See what loaded and what is registered | `/context` `/hooks` `/permissions` |
 | Rules feel contradictory | Audit every instruction file | `/doctor prompt-audit` |

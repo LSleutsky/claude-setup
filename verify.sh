@@ -216,6 +216,41 @@ if cargo --version >/dev/null 2>&1; then
   check "stack-rules picks nested Cargo.toml in polyglot repo" "$(CLAUDE_PROJECT_DIR="$mono/apps/web" "$hooks/stack-rules.sh" | grep -c '^# Axum')" "1"
 fi
 
+# Ticket log: replies land in the branch's ticket note, only where the repo names a tickets folder.
+git -C "$repo" checkout -q -b feature/ABC-123-login
+tickets="$scratch/My Vault/Tickets"
+mkdir -p "$tickets/ABC-123" "$repo/.claude"
+ticket_log() { event "$1" | "$hooks/ticket-log.sh"; }
+logged() { cat "$tickets/ABC-123"/Log\ *.md 2>/dev/null; }
+ticket_log '{"hook_event_name":"Stop","prompt_id":"p1","last_assistant_message":"no setting"}'
+check "ticket-log: no setting writes nothing" "$(logged)" ""
+mkdir -p "$scratch/sibling/ABC-123" "$scratch/other/Tickets/BOTH-1" "$tickets/BOTH-1"
+jq -n --arg dir "$tickets" --arg sibling "$scratch/sibling" --arg other "$scratch/other/Tickets" '{permissions:{additionalDirectories:[$sibling, $dir, $other]}}' >"$repo/.claude/settings.local.json"
+ticket_log '{"hook_event_name":"MessageDisplay","prompt_id":"p1","message_id":"m1","index":1,"final":true,"delta":"tests pass"}'
+ticket_log '{"hook_event_name":"MessageDisplay","prompt_id":"p1","message_id":"m1","index":0,"final":false,"delta":"summary\n"}'
+ticket_log '{"hook_event_name":"PreToolUse","prompt_id":"p1","tool_name":"Agent","tool_input":{"subagent_type":"reviewer"}}'
+ticket_log '{"hook_event_name":"PreToolUse","prompt_id":"p1","tool_name":"Agent","tool_input":{"subagent_type":"reviewer"}}'
+check "ticket-log: saves the text before the reviewer once" "$(logged | tail -n +3)" "summary"$'\n'"tests pass"
+printf 'my own note' >>"$(ls "$tickets/ABC-123"/Log\ *.md)"
+check "ticket-log: a saved reply prints nothing" "$(ticket_log '{"hook_event_name":"Stop","prompt_id":"p1","last_assistant_message":"findings"}')" ""
+check "ticket-log: appends below what was typed" "$(logged | grep -v '^$' | sed 's/^## .* | Claude$/HEADING/' | tr '\n' ',')" "HEADING,summary,tests pass,my own note,HEADING,findings,"
+check "ticket-log: heading has date and time" "$(logged | grep -cE '^## [A-Z][a-z]{2} [0-9]{1,2}, [0-9]{4}, [0-9]{1,2}:[0-9]{2} [AP]M \| Claude$')" "2"
+git -C "$repo" worktree add -q "$scratch/worktree" -b XYZ-9
+mkdir "$tickets/XYZ-9"
+CLAUDE_PROJECT_DIR="$scratch/worktree" ticket_log '{"hook_event_name":"Stop","last_assistant_message":"from worktree"}'
+check "ticket-log: a worktree uses the main checkout's setting" "$(cat "$tickets/XYZ-9"/Log\ *.md | grep -c 'from worktree')" "1"
+rm "$tickets/XYZ-9"/Log\ *.md
+mkdir "$tickets/XYZ-9/Log $(date +%Y-%m-%d).md"
+check "ticket-log: a failed write warns" "$(CLAUDE_PROJECT_DIR="$scratch/worktree" ticket_log '{"hook_event_name":"Stop","last_assistant_message":"lost"}' | jq -r '.systemMessage | startswith("Claude'"'"'s reply was not saved")')" "true"
+rm -r "$tickets/XYZ-9"
+CLAUDE_PROJECT_DIR="$scratch/worktree" ticket_log '{"hook_event_name":"Stop","last_assistant_message":"no folder"}'
+git -C "$scratch/worktree" checkout -q -b BOTH-1
+CLAUDE_PROJECT_DIR="$scratch/worktree" ticket_log '{"hook_event_name":"Stop","last_assistant_message":"ambiguous"}'
+check "ticket-log: a ticket in two Tickets folders writes nothing" "$(ls "$tickets/BOTH-1" "$scratch/other/Tickets/BOTH-1" | grep -c Log)" "0"
+check "ticket-log: other additionalDirectories are ignored" "$(ls "$scratch/sibling/ABC-123")" ""
+rmdir "$tickets/BOTH-1"
+check "ticket-log: never creates a ticket folder" "$(ls "$tickets")" "ABC-123"
+
 printf '{"model":{"display_name":"Model"},"workspace":{"current_dir":"%s"}}' "$repo" | "$hooks/statusline.sh" >"$scratch/status.out" 2>"$scratch/status.err"
 check "statusline renders" "$(has "$scratch/status.out" Model)$(wc -c <"$scratch/status.err" | tr -d ' ')" "yes0"
 event '{}' | "$hooks/session-end.sh"

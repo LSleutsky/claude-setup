@@ -63,6 +63,16 @@ jq '.permissions.additionalDirectories = ["/path/to/bff", "/path/to/handoffs"]' 
 
 Env files, credential files, lockfiles, anything under `.git/`, and Claude Code settings files stay blocked everywhere; you edit those by hand. A migration prompts, so approve it only when you asked for one. The installed setup under `~/.claude` prompts with a warning that the next `bash install.sh` overwrites it: it changes here, then `bash install.sh`. Destructive commands (`rm -rf`, `git reset --hard`, `git clean`, `git rebase`, and the like) prompt before they run.
 
+## Logging replies to a ticket note
+
+In a repo with ticket branches, `hooks/ticket-log.sh` appends each of Claude's replies to `Tickets/<ticket id>/Log YYYY-MM-DD.md`, under a heading with the local date and time. Turn it on per repo by adding the folder named `Tickets`, as an absolute path, to `permissions.additionalDirectories` in the main checkout's `.claude/settings.local.json`; subfolders and worktrees use the same file:
+
+```json
+{ "permissions": { "additionalDirectories": ["/path/to/Project/Tickets"] } }
+```
+
+The ticket id is the first `ABC-123` style token in the branch name, and its folder must already exist. Otherwise, in every repo without the entry, and when two `Tickets` folders both have the ticket, nothing is written. The script only appends to that note, and a failed write shows a warning. The entry also lets Claude itself read and write in that `Tickets` folder without asking, like any other entry there.
+
 ## A repo that already has a `.claude` folder
 
 `git ls-files .claude` shows existing files, leave them; they load alongside yours and `/map` reads a repo `CLAUDE.md` rather than repeating it. Untracked `settings.local.json` holds past "don't ask again" answers and any `permissions.additionalDirectories` you added for that repo by hand; deleting it drops both. If a repo `CLAUDE.md` has the same rules I do, delete my lines.
@@ -73,7 +83,7 @@ In a TypeScript repo, run `claude`:
 
 - `/context all`: `~/.claude/CLAUDE.md` listed; no rule files yet.
 - Have Claude read a `.tsx`; `/context all` again: the javascript, typescript, and react rules are listed (web accessibility and web platform load via `SessionStart` on web repos).
-- `/hooks`: SessionStart (three), UserPromptSubmit, PreToolUse (two), PostToolUse, Stop, PreCompact, SessionEnd, DirectoryAdded under User settings. `/permissions`: allow and ask lists.
+- `/hooks`: SessionStart (three), UserPromptSubmit, PreToolUse (three), PostToolUse, Stop (two), MessageDisplay, PreCompact, SessionEnd, DirectoryAdded under User settings. `/permissions`: allow and ask lists.
 - `/` shows `ac`, `audit`, `continue`, `debug`, `design`, `design-doc`, `handoff`, `log`, `map`, `note`, `pr`, `review`.
 - Ask for an unused variable in a `.ts` file: Claude receives the lint output and removes it.
 - Ask for a string assigned to a number: ending the turn surfaces the `tsc` error.
