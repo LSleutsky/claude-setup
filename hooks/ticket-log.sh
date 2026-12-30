@@ -2,8 +2,9 @@
 # Appends each of Claude's replies to `Tickets/<ticket id>/Log YYYY-MM-DD.md`. The ticket id comes from the branch name.
 # The `Tickets` folder is the entry with that name in `permissions.additionalDirectories` of the main checkout's
 # `.claude/settings.local.json`, so subfolders and worktrees share it. Other entries are ignored.
-# Without that entry, a ticket id, or exactly one existing ticket folder it does nothing. It only ever appends to that one note.
-#   Stop            logs the reply that ends the turn, even when stop-check.sh then blocks it.
+# Without that entry, a ticket id, or exactly one existing ticket folder it writes nothing. It only ever appends to that note.
+#   Stop            logs the reply that ends the turn, even when stop-check.sh then blocks it, and saves a final plan in
+#                   `<ticket id> Spec.md` in the same folder.
 #   MessageDisplay  keeps this turn's messages in a temp file, because Stop never sees text written before a tool call
 #                   and `CLAUDE_CODE_SKIP_PROMPT_HISTORY` leaves no transcript to read it from.
 #   PreToolUse      (reviewer launch only) logs the newest of them, which holds the summary written before the review.
@@ -39,7 +40,62 @@ ticket_dir() {
   printf '%s\n' "$found"
 }
 folder=$(ticket_dir)
-[ -n "$folder" ] || exit 0
+
+warn() { [ -z "$1" ] || jq -cn --arg message "$1" '{systemMessage: $message}'; }
+
+# Saves the reply's plan, from `# Plan: <ticket id>` to `Open questions: none`, and prints the reason when it cannot.
+# Two Obsidian comments surround the plan in the note, and only the lines between them are ever replaced.
+save_plan() {
+  local start='%% claude-plan:start %%' end='%% claude-plan:end %%' no_questions='^[#* ]*open questions[*]*:[* ]*none[.* ]*$'
+  local plan ticket spec starts=0 ends=0 start_line end_line separator="" draft
+  plan=$(awk -v no_questions="$no_questions" '
+    /^# Plan: [A-Z][A-Z0-9]+-[0-9]+/ { plan = ""; found = 1 }
+    found { plan = plan $0 "\n" }
+    found && tolower($0) ~ no_questions { printf "%s", plan; exit }' <<<"$text")
+  if [ -z "$plan" ]; then
+    [ -n "$folder" ] && tail -n 1 <<<"${text%$'\n'}" | grep -qiE "$no_questions" || return 0
+    printf 'The plan was not saved to the spec note: it has no "# Plan: %s" line. Ask for the full plan again.' "${folder##*/}"
+    return
+  fi
+
+  ticket=$(head -n 1 <<<"$plan" | grep -oE '[A-Z][A-Z0-9]+-[0-9]+' | head -n 1)
+  if [ -z "$folder" ]; then
+    printf 'The %s plan was not saved to a spec note: the branch name and the "Tickets" entry in .claude/settings.local.json do not lead to exactly one ticket folder. Fix that, then ask for the full plan again.' "$ticket"
+    return
+  fi
+  if [ "${folder##*/}" != "$ticket" ]; then
+    printf 'The %s plan was not saved to a spec note: this branch is for %s.' "$ticket" "${folder##*/}"
+    return
+  fi
+
+  spec="$folder/$ticket Spec.md"
+  if [ -e "$spec" ]; then
+    read -r starts ends start_line end_line < <(awk -v start="$start" -v end="$end" '
+      { sub(/[ \t\r]+$/, "") }
+      $0 == start { starts++; start_line = NR }
+      $0 == end { ends++; end_line = NR }
+      END { print starts + 0, ends + 0, start_line + 0, end_line + 0 }' "$spec" 2>/dev/null)
+  fi
+  if [ "$starts $ends" = "0 0" ]; then
+    [ ! -s "$spec" ] || separator=$'\n\n'
+    printf '%s%s\n\n%s\n\n%s\n' "$separator" "$start" "$plan" "$end" 2>/dev/null >>"$spec" && return
+  elif [ "$starts $ends" = "1 1" ] && [ "$start_line" -lt "$end_line" ]; then
+    # Written beside the note and moved over it, so a failed write cannot cut the note short.
+    {
+      draft=$(mktemp "$folder/.spec.XXXXXX") && cp -p "$spec" "$draft" &&
+        { head -n "$start_line" "$spec" && printf '\n%s\n\n' "$plan" && tail -n "+$end_line" "$spec"; } >"$draft" &&
+        mv -f "$draft" "$spec" && return
+      rm -f "$draft"
+    } 2>/dev/null
+  else
+    printf 'The plan was not saved to %s: it needs one "%s" line above one "%s" line. Fix them or delete both, then ask for the full plan again.' "$spec" "$start" "$end"
+    return
+  fi
+  printf 'The plan was not saved to %s. Use /copy to save it by hand.' "$spec"
+}
+warning=""
+[ "$event" != "Stop" ] || warning=$(save_plan)
+[ -n "$folder" ] || { warn "$warning"; exit 0; }
 
 if [ "$event" = "MessageDisplay" ]; then
   # A message arrives in numbered batches whose hooks overlap, so each is one line, put in order when read.
@@ -77,6 +133,7 @@ if [ -s "$note" ]; then
   [ -z "$(tail -c 1 "$note" 2>/dev/null)" ] || separator=$'\n\n'
 fi
 if ! printf '%s## %s | Claude\n\n%s\n' "$separator" "$heading" "$text" 2>/dev/null >>"$note"; then
-  jq -cn --arg note "$note" '{systemMessage: "Claude'"'"'s reply was not saved to \($note). Use /copy to save it by hand."}'
+  warning="Claude's reply was not saved to $note. Use /copy to save it by hand.${warning:+ $warning}"
 fi
+warn "$warning"
 exit 0

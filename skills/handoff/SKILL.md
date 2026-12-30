@@ -1,8 +1,12 @@
 ---
 name: handoff
-description: Print the standalone handoff for every other repo this work needs a change in, each to paste into /ac in a session there. Manual only.
+description: Write or print the standalone handoff for every other repo this work needs a change in, each to paste into /ac in a session there. Manual only.
 disable-model-invocation: true
+argument-hint: "[absolute path to write, a folder or an .md file; omit to print the handoffs in the reply]"
+allowed-tools: Read Write
 ---
+
+Write to: $ARGUMENTS
 
 - This repo: !`~/.claude/hooks/repo-key.sh`
 - Path: !`git rev-parse --show-toplevel`
@@ -52,5 +56,8 @@ Commit messages: `type(scope): what changed (<ticket id>)`, one line, no body
 Rules:
 - Every `path:line` is confirmed by `explorer` in the target as it is now.
 - The contract is complete: the target implements it without opening this repo, and this repo codes against it without opening the target.
-- Reply with each handoff as its own fenced block tagged `markdown` and opened with four backticks, so the inner `ts` block survives the paste. Nothing else in the reply.
+- With no path: write no file. Reply with each handoff as its own fenced block tagged `markdown` and opened with four backticks, so the inner `ts` block survives the paste. Nothing else in the reply.
+- With a folder: write each handoff to its own file there, `Handoff <target repo> <YYYY-MM-DD>.md`. With a path ending in `.md`: write every handoff to that file, in the order they must land, separated by a `---` line. Write the handoffs as they are, without the outer fence, then reply with each file's path and the target repos in it, nothing else.
+- If a file to write already exists, ask before overwriting it.
+- If the guard blocks the write, print the handoffs as with no path, and say: "Run `/add-dir <folder>` once per session, or add the folder to `permissions.additionalDirectories` in `~/.claude/settings.json`, to let me write there."
 - After the handoffs, do not code against a contract until the user confirms it landed in its target.
