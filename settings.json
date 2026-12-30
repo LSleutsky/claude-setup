@@ -359,5 +359,12 @@
     "command": "~/.claude/hooks/statusline.sh",
     "padding": 1,
     "refreshInterval": 60
+  },
+  "pluginConfigs": {
+    "cc-plugin-agents-md@builtin": {
+      "options": {
+        "instructionFiles": "claude-md-and-agents-md"
+      }
+    }
   }
 }

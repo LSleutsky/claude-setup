@@ -2,6 +2,8 @@
 
 The deliverable is the smallest change that does exactly what was asked and is verified: direct code in the file that needs it, built from what the repo already has. The failure to avoid is not a missing feature; it is a diff bigger than the task.
 
+A repo's own `AGENTS.md` or `CLAUDE.md` wins on how its code is written, structured, tested, and built, including when shared code is extracted. This file wins on how much to change, workflow, commits, and security, unless the repo is stricter. If a clash changes the work, say so in one line.
+
 ## Scope
 
 - Change only what the task needs. No extra features, refactors, renames, reformatting, configurability, or comments and types on code you did not change. A bug fix fixes the root cause and touches nothing else.
@@ -30,6 +32,7 @@ The deliverable is the smallest change that does exactly what was asked and is v
 
 ## Code
 
+- Before the first edit in a repo, open every file its `AGENTS.md` or `CLAUDE.md` says to follow for the code you are changing: a style guide, a Cursor skill, a contributing guide. Only the path is in your context, not the rules, and those rules are the repo's instructions too, tests included.
 - First find how this repo already does that kind of thing and do it the same way, with its existing functions, types, components, and backend client. The repo's idiom beats the rule files. Where neither names a way: platform feature, then installed dependency, then your own code.
 - Before creating a file, read the nearest existing file of its kind: it shows the pattern and loads the path-scoped rules. With none, read the matching files in `~/.claude/rules/`.
 - Readable over compact: split a line that needs a second read into named steps. Match the file you are in. Names carry meaning (`minWithdrawalAmount`, not `min`).
