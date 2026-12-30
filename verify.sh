@@ -263,16 +263,15 @@ check "ticket-log: never creates a ticket folder" "$(ls "$tickets")" "ABC-123"
 spec="$tickets/ABC-123/ABC-123 Spec.md"
 reply() { ticket_log "$(jq -cn --arg text "$1" '{hook_event_name:"Stop",last_assistant_message:$text}')"; }
 plan() { printf '# Plan: %s\n\n%s\n\n%s' "$1" "$2" "${3:-Open questions: none}"; }
-typed=$'---\nticket: mine\n---\nmy text above\n\n# Plan: ABC-1234'
-printf '%s\n\n\n\n' "$typed" >"$spec"
+properties=$'---\nticket: mine\n---'
+printf '%s\n# Old plan\n\nno plan heading\n\n---\n\n# Revised plan\n\nOpen questions: none\n' "$properties" >"$spec"
 cp "$spec" "$scratch/spec.before"
 reply "$(plan ABC-123 "Phase 1: draft" $'Open questions:\n1. Which one? Default: the first.')"
 check "spec: a plan with open questions is not saved" "$(cmp "$spec" "$scratch/spec.before" && echo same)" "same"
 check "spec: a saved plan prints nothing" "$(reply "$(plan ABC-123 'Phase 1: first \n & %s')")" ""
-check "spec: only the plan is added, one blank line below what was typed" "$(cat "$spec")" "$typed"$'\n\n# Plan: ABC-123\n\nPhase 1: first \\n & %s\n\nOpen questions: none'
-printf '\nmy text below' >>"$spec"
+check "spec: the plan replaces an old one without a heading and keeps the properties" "$(cat "$spec")" "$properties"$'\n# Plan: ABC-123\n\nPhase 1: first \\n & %s\n\nOpen questions: none'
 reply "Intro"$'\n\n'"$(plan ABC-123 "Phase 1: second" '**Open questions:** none')"$'\n\n'"Outro"
-check "spec: a changed plan replaces only the plan" "$(cat "$spec")" "$typed"$'\n\n# Plan: ABC-123\n\nPhase 1: second\n\n**Open questions:** none\n\nmy text below'
+check "spec: a changed plan replaces the old one" "$(cat "$spec")" "$properties"$'\n# Plan: ABC-123\n\nPhase 1: second\n\n**Open questions:** none'
 cp "$spec" "$scratch/spec.once"
 reply "$(plan ABC-123 "Phase 1: second" '**Open questions:** none')"
 check "spec: saving the same plan again changes nothing" "$(cmp "$spec" "$scratch/spec.once" && echo same)" "same"
@@ -301,12 +300,12 @@ cp "$spec" "$scratch/spec.before"
 chmod 400 "$spec"
 check "spec: a failed write warns and keeps the note" "$(reply "$(plan ABC-123 lost)" | grep -c 'was not saved')$(cmp "$spec" "$scratch/spec.before" && echo same)" "1same"
 chmod 600 "$spec"
-printf '\nOpen questions: none\n' >>"$spec"
-cp "$spec" "$scratch/spec.before"
-check "spec: a second end line warns and keeps the note" "$(reply "$(plan ABC-123 lost)" | grep -c 'was not saved')$(cmp "$spec" "$scratch/spec.before" && echo same)" "1same"
-grep -vi 'open questions' "$scratch/spec.before" >"$spec"
-cp "$spec" "$scratch/spec.before"
-check "spec: a missing end line warns and keeps the note" "$(reply "$(plan ABC-123 lost)" | grep -c 'was not saved')$(cmp "$spec" "$scratch/spec.before" && echo same)" "1same"
+printf '%s\n\n%s\n' "$(plan ABC-123 "copy one")" "$(plan ABC-123 "copy two")" >"$spec"
+reply "$(plan ABC-123 "only one")"
+check "spec: two old copies become one plan, without properties" "$(cat "$spec")" "$(plan ABC-123 "only one")"
+printf -- '---\nnever closed\n' >"$spec"
+reply "$(plan ABC-123 "only one")"
+check "spec: an unclosed properties block is not kept" "$(cat "$spec")" "$(plan ABC-123 "only one")"
 check "spec: no temp file is left behind" "$(ls -A "$tickets/ABC-123" "$tickets2/ABC-123" | grep -c '^\.spec')" "0"
 
 printf '{"model":{"display_name":"Model"},"workspace":{"current_dir":"%s"}}' "$repo" | "$hooks/statusline.sh" >"$scratch/status.out" 2>"$scratch/status.err"

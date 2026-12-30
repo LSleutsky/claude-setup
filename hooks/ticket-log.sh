@@ -57,10 +57,10 @@ find_ticket_dir
 warn() { [ -z "$1" ] || jq -cn --arg message "$1" '{systemMessage: $message}'; }
 
 # Saves the reply's plan, from `# Plan: <ticket id>` to `Open questions: none`, and prints the reason when it cannot.
-# The same two lines find the last saved plan in the note, and only that plan is ever replaced.
+# The note holds only the latest plan: a save replaces everything in it except the properties block at the top.
 save_plan() {
   local no_questions='^[#* ]*open questions[*]*:[* ]*none[.* ]*$'
-  local plan ticket spec starts ends start_line end_line before draft
+  local plan ticket spec properties draft
   plan=$(awk -v no_questions="$no_questions" '
     /^# Plan: [A-Z][A-Z0-9]+-[0-9]+/ { plan = ""; found = 1 }
     found { plan = plan $0 "\n" }
@@ -83,25 +83,15 @@ save_plan() {
 
   spec="$folder/$ticket Spec.md"
   [ -e "$spec" ] || : 2>/dev/null >"$spec"
-  # Without a saved plan, the lines point just past the end of the note.
-  read -r starts ends start_line end_line < <(awk -v heading="^# Plan: $ticket([^0-9A-Za-z-]|\$)" -v no_questions="$no_questions" '
-    { sub(/[ \t\r]+$/, "") }
-    $0 ~ heading { starts++; start_line = NR }
-    starts && tolower($0) ~ no_questions { ends++; end_line = NR }
-    END { if (!starts) { start_line = NR + 1; end_line = NR }; print starts + 0, ends + 0, start_line, end_line }' "$spec" 2>/dev/null)
-  case "$starts $ends" in
-    "0 0" | "1 1" | " ") ;; # Blank when the note cannot be read; the write below then fails and says so.
-    *)
-      printf 'The plan was not saved to %s: below "# Plan: %s" it needs exactly one "Open questions: none" line, and that heading only once. Fix that or delete the old plan, then ask for the full plan again.' "$spec" "$ticket"
-      return
-      ;;
-  esac
   # Written beside the note and moved over it, so a failed write cannot cut the note short.
   {
     draft=$(mktemp "$folder/.spec.XXXXXX") && cp -p "$spec" "$draft" &&
-      before=$(awk -v start_line="$start_line" 'NR < start_line' "$spec") &&
-      { [ -z "$before" ] || printf '%s\n\n' "$before"; } >"$draft" &&
-      { printf '%s\n' "$plan" && tail -n "+$((end_line + 1))" "$spec"; } >>"$draft" &&
+      properties=$(awk '
+        NR == 1 && !/^---[ \t\r]*$/ { exit }
+        { block = block $0 "\n" }
+        NR > 1 && /^---[ \t\r]*$/ { printf "%s", block; exit }' "$spec") &&
+      { [ -z "$properties" ] || printf '%s\n' "$properties"; } >"$draft" &&
+      printf '%s\n' "$plan" >>"$draft" &&
       mv -f "$draft" "$spec" && return
     rm -f "$draft"
   } 2>/dev/null
