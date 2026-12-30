@@ -27,7 +27,12 @@ Write one markdown document, at the path above when one is given, so that a new 
 
 Source of truth, in order: this conversation (the task, the approved plan, what was done, every decision), then the git facts above, then the plan file if this conversation used one. Nothing from memory of other sessions, nothing speculative.
 
-An `/ac` plan is usually saved already, in the ticket's spec note: `<Tickets>/<ticket id>/<ticket id> Spec.md`. `<Tickets>` is this session's additional working directory named `Tickets`, else the entry with that name in `permissions.additionalDirectories` of the main checkout's `.claude/settings.local.json`; the ticket id is the one in the branch name. Never look for the ticket in another project's folder. Read the note. When its `# Plan: <ticket id>` is this conversation's plan, apart from phase statuses and changes approved since, the document names the note and does not repeat the plan. In every other case (no note, no plan in it, a different plan) the document carries the whole plan.
+An `/ac` plan is usually saved already, in the ticket's spec note: `<Tickets>/<ticket id>/<ticket id> Spec.md`. `<Tickets>` is this session's additional working directory named `Tickets`, else the entry with that name in `permissions.additionalDirectories` of the main checkout's `.claude/settings.local.json`; the ticket id is the one in the branch name. Never look for the ticket in another project's folder. Read the whole note now, even when this conversation read it before, and compare its `# Plan: <ticket id>` with this conversation's plan:
+- The same, apart from phase statuses and changes approved since: the document names the note and does not repeat the plan.
+- An older version of the plan from this conversation: a save failed. The document carries the whole plan.
+- Different in any other way: the note was edited, and it wins over this conversation. Its plan is the approved plan and the document names the note. List each difference under Decisions, and write the statuses and the next action against the note's plan.
+- No note, no plan in it, or this conversation's plan has no ticket id: the document carries the whole plan.
+When this conversation no longer shows which of these it is, show the differences and ask which plan is right before writing.
 
 Shape, every section present, in this order:
 
@@ -40,13 +45,14 @@ Ticket: <ABC-123 or none>. Commit messages: `type(scope): what changed (ABC-123)
 ## Start here
 1. `cd <absolute path>` and `git switch <branch>`. If `git rev-parse --short HEAD` is not `<sha>`, read `git log <sha>..HEAD --oneline` first; the user committed or changed something after this was written.
 2. Uncommitted at pause: <none | one line per file saying what is in it and whether it is finished, and the commit message they were handed, if any>. If `git status` is clean now and HEAD moved, the user committed them. If it is clean and HEAD is still `<sha>`, that work is not in this working tree: stop and say so.
-3. Next action: <phase N, step M: the file, the exact change, and the check that proves it | what the user owes before more code: approval of the plan below, or the numbers under Review>. Read the plan first, where `## Plan` says it is. Do not re-plan. Do not read beyond the files named here. Do not ask anything this document answers; every default below is a decision.
+3. Next action: <phase N, step M: the file, the exact change, and the check that proves it | what the user owes before more code: approval of the plan below, or the numbers under Review>. Read the plan first, where `## Plan` says it is; when the spec note's hash is no longer the one given there, the spec changed after this was written, so follow the `/ac` rule for that instead of this step. Do not re-plan. Do not read beyond the files named here. Do not ask anything this document answers; every default below is a decision.
 
 ## Task
-<the acceptance criteria as they stand now, every criterion added or changed mid-session included, or the handoff, or the request, verbatim>
+<the acceptance criteria as they stand now, every criterion added or changed mid-session or in the spec note included, or the handoff, or the request, verbatim>
 
 ## Plan (<approved <date> | NOT APPROVED: shown to the user, no answer yet>)
 Plan text: <`<absolute path of the spec note>`, from `# Plan: <ticket id>` to `Open questions: none` | below>
+Spec note hash: <`<output of git hash-object "<absolute path of the spec note>">` | none, the plan is below>
 Approved but not in that text yet: <none | each change, in the user's words, and the phases it affects>
 
 Status, which overrides any status in the plan text:
