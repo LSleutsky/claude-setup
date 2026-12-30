@@ -27,6 +27,8 @@
 |---|---|---|
 | Starting a ticket | Plan, phases, one commit message each, tagged with the ticket | `/ac ABC-123 ticket: <paste criteria>` |
 | Reviewing an `/ac` plan | Every answer or change gets a new full plan; the one with no open questions is saved to the ticket's spec note | answer the questions, or say what to change; approve when it is right |
+| Changing an approved `/ac` plan | Your request is the approval; Claude carries on from where it was, and the spec note is updated when the phase ends | say what to change |
+| Claude says the approved plan is wrong | It stopped before departing from it; nothing is written until you answer | approve the proposed change, or say what to do instead |
 | Reviewing a plan in plan mode | Edit it directly instead of describing changes | `Ctrl+G` |
 | After a UI phase | Prove it works at runtime, not just in types | `/run` |
 | Before a PR with more than one `/ac` phase, or a branch not built with `/ac` | Cold defect review of everything since the default branch, approve fixes by number | `/review` |
