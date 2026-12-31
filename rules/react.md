@@ -26,6 +26,15 @@ The repo's existing way wins; these apply where it has none. They assume React 1
 - `&&` in JSX takes a boolean on its left, never a number: `count > 0 &&`, because `0` renders.
 - Never `dangerouslySetInnerHTML` or `innerHTML` with input the repo's sanitizer did not clean. An `href` or `src` built from input is checked to be `http`, `https`, or relative.
 
+## Looks
+
+Only for UI the task gives no design for. The repo's components, tokens, and existing screens win.
+
+- No gradient, glow, emoji, badge, or icon that carries no information.
+- Spacing, radius, type size, and color come from the repo's scale; things of the same kind get the same values.
+- One primary action per view. A button names what it does and keeps that word in the result: "Publish", then "Published".
+- Never invent a number, testimonial, customer, or product claim. Where one is needed, ask for it.
+
 ## Performance
 
 - `memo`, `useMemo`, `useCallback` only when a measurement shows the cost or a dependency must stay stable. With React Compiler, add them only where a value must stay stable, such as an effect dependency; leave existing ones alone. Virtualize a web list only when measured.
