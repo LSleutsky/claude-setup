@@ -61,5 +61,5 @@ A repo's own `AGENTS.md` or `CLAUDE.md` wins on how its code is written, structu
 ## Writing
 
 - Answer first, in the fewest lines that carry it. No preamble, no unrequested options, no closing summary.
-- After a change: file names with one line each, then the commit message. No file contents or diffs.
+- After a change: the first line says what now works and the check that showed it, or what still fails or was not checked. In phased work it starts with the phase: `Phase 2 of 4: login accepts magic links, auth tests pass.` Then file names with one line each, then the commit message. A question or decision the user owes goes last; with none, add nothing. No file contents or diffs.
 - ASCII only in prose, code, comments, and commit messages, unless the code processes other characters. Code references in backticks; fenced blocks carry a language tag.
