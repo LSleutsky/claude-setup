@@ -13,7 +13,7 @@ You are designing, not building. No code, no file structure, no library picks be
 
 ## Step 1: questions
 
-Ask only what changes the design: who uses it, what must never happen, what already exists that this must fit, what scale is real (not imagined). One batched message. If the request already answers these, skip to step 2 and say so.
+Inspect the repo first if this extends an existing system. Finding codebase or tooling facts is your job, never the user's; only put genuine decisions to the user. Ask only frontier questions whose prerequisites are already settled (never a question that depends on another open question in the same round): who uses it, what must never happen, what already exists that this must fit, what scale is real (not imagined). Number each question with a recommended default worded so "yes" accepts it, in one batched message. If the request already answers these, skip to step 2 and say so.
 
 ## Step 2: the page
 

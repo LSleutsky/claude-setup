@@ -22,7 +22,7 @@ The ticket id is the first `ABC-123` style token in the branch name or the commi
 - Plain text only. No headers, no bold, no emoji, no checklists, no template sections.
 - ASCII only. No em dashes.
 - Written the way you would explain it to a teammate at their desk. Present tense, active voice.
-- Say what changed and why, in that order. Mention something left out only when a commit message or a comment in the diff says it was deferred; never guess at what the ticket expected.
+- Say what changed and why, in that order. Mention something left out only when a commit message or a comment in the diff says it was deferred; never guess at what the ticket expected. If the change is hard to reverse (destructive migration, data backfill, breaking public contract), say so in one sentence.
 - If a ticket id is known, it is the first line by itself.
 
 ## Never

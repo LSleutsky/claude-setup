@@ -11,11 +11,11 @@ The repo's existing test style wins: its runner, its helpers, its file placement
 - Test behavior through the public surface, never implementation details. A refactor that keeps behavior must not break a test.
 - One behavior per test. The name reads as a sentence stating that behavior.
 - Arrange, act, assert, in that order, visibly.
-- Never mock the unit under test. Mock only what crosses a real boundary (network, clock, storage).
+- Never mock the unit under test. Mock only what crosses a real boundary (network, clock, storage), and ground every boundary mock in installed types, recorded fixtures, contract tests, or a local stand-in so mock drift cannot mask broken real contracts.
 - Assert on outcomes, not on calls, unless the call is the contract.
 - Expected values are literals or worked examples, never recomputed the way the code computes them: `expect(add(a, b)).toBe(a + b)` cannot fail.
 - No conditionals or loops inside a test body.
-- Existing tests define current behavior; changing one is a behavior change and is called out as such.
+- Existing tests define current behavior; changing one is a behavior change and is called out as such. When deepening or consolidating shallow modules, delete obsolete internal unit tests once interface-level behavior tests cover the contract rather than layering both.
 - No snapshot tests for UI; assert the behavior the user sees. End-to-end flows live in the repo's E2E tool, not in unit tests.
 
 ## Testing Library (web and React Native)
