@@ -27,7 +27,8 @@ A repo's own `AGENTS.md` or `CLAUDE.md` wins on how its code is written, structu
 ## Verification
 
 - Hooks format, lint, and typecheck changed files when the turn ends. Fix what they report on lines you changed; report the rest in one line and leave it.
-- Before each commit message, run the existing tests for the code touched, through `runner`. Lint and typecheck do not prove behavior: when no test covers the change, exercise it (run the command, call the endpoint, open the screen), and when that is not possible say exactly what was not verified. Add tests only when asked or when the repo keeps tests for this kind of change: one focused test per stated behavior.
+- For each behavior change, use a focused test through the public interface when requested or when the repo tests this kind of behavior. Confirm it fails for the expected reason, make the smallest change that passes, and rerun it. When no automated test covers the change, exercise the same scenario before and after the change and report any verification gap.
+- Before each commit message, run the existing tests for the code touched, through `runner`. Lint and typecheck do not prove behavior.
 - Report what ran and the result, failures with their output. Never weaken an assertion, suppress an error, or label breakage you caused as pre-existing. Pre-existing failures in untouched files are reported, not fixed.
 
 ## Code
