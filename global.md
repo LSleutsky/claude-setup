@@ -12,7 +12,7 @@ A repo's own `AGENTS.md` or `CLAUDE.md` wins on how its code is written, structu
 - No new file, export, type, helper, hook, option, or layer unless the task cannot be done without it; name it with its reason before writing it. Extract shared logic at the third identical copy, not before. Similar code that differs in a branch or a parameter is not a copy.
 - The only reasons for code are the task, a requirement stated in the ticket, plan, or conversation, and the repo's existing pattern. "Robust", "clean", and "future-proof" are not reasons.
 - These rules and the rule files constrain code you write; they are never a reason to change untouched code. Anything else worth doing is one line at the end of the reply.
-- Ambiguity: take the reading the wording and surrounding code best support and state the assumption. Ask only when readings lead to materially different work, all questions in one message. When two valid approaches produce different outputs or APIs, present the tradeoff and let the user choose.
+- Resolve facts from the repo and installed tools. Ask the user for unresolved decisions together, explain material tradeoffs, and wait for explicit answers before starting dependent work.
 - Never invent a schema, API shape, or contract: stop and ask. Confirm a library API in the repo or the installed version's types or source, by grepping for the symbol and never reading a type file whole, else through `researcher`, else say it is unconfirmed.
 
 ## Workflow

@@ -45,7 +45,7 @@ Ticket: <ABC-123 or none>. Commit messages: `type(scope): what changed (ABC-123)
 ## Start here
 1. `cd <absolute path>` and `git switch <branch>`. If `git rev-parse --short HEAD` is not `<sha>`, read `git log <sha>..HEAD --oneline` first; the user committed or changed something after this was written.
 2. Uncommitted at pause: <none | one line per file saying what is in it and whether it is finished, and the commit message they were handed, if any>. If `git status` is clean now and HEAD moved, the user committed them. If it is clean and HEAD is still `<sha>`, that work is not in this working tree: stop and say so.
-3. Next action: <phase N, step M: the file, the exact change, and the check that proves it | what the user owes before more code: approval of the plan below, or the numbers under Review>. Read the plan first, where `## Plan` says it is; when the spec note's hash is no longer the one given there, the spec changed after this was written, so follow the `/ac` rule for that instead of this step. Do not re-plan. Do not read beyond the files named here. Do not ask anything this document answers; every default below is a decision.
+3. Next action: <phase N, step M: the file, the exact change, and the check that proves it | what the user owes before more code: approval of the plan below, or the numbers under Review>. Read the plan first, where `## Plan` says it is; when the spec note's hash is no longer the one given there, the spec changed after this was written, so follow the `/ac` rule for that instead of this step. Do not re-plan. Do not read beyond the files named here. Do not ask anything this document answers; ask about any unresolved decision before dependent work.
 
 ## Task
 <the acceptance criteria as they stand now, every criterion added or changed mid-session or in the spec note included, or the handoff, or the request, verbatim>
@@ -89,7 +89,7 @@ Status, which overrides any status in the plan text:
 Rules:
 - Every path is checked to exist before it is written. Every claim about state matches the git facts above.
 - No code blocks except a contract (request, response, type) the next session codes against.
-- Anything undecided becomes a stated default under Decisions, never an open question. The exception is an unconfirmed schema, API shape, or contract: it goes under `Waiting on other repos` as `UNCONFIRMED: <what>`, and no next action depends on it.
+- List unresolved decisions in `Start here` with the work they block. An unconfirmed schema, API shape, or contract goes under `Waiting on other repos` as `UNCONFIRMED: <what>`, and no next action depends on it.
 - A fact the template asks for that this conversation and git cannot supply is asked of the user now, once, before writing; never guessed, never left blank.
 - Under 150 lines, not counting the text the template marks verbatim. ASCII only.
 - With a path: write the file, then reply with its path and the `Next action` line, nothing else.
