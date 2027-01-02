@@ -78,10 +78,10 @@ Run `/map` in a new repo. Check `~/.claude/context/<repo>.md` and correct it wit
 
 Use `/compact` to shorten the current conversation. To correct a wrong turn, use `/rewind` and choose what to restore. To start fresh, save a continuation first, then run `/clear` and resume with `/ac`. Resolve any open decisions before continuing the affected work.
 
-To enable [ticket logging](hooks/ticket-log.sh), merge this entry into the main checkout's `.claude/settings.local.json`. It also grants read and write access to that directory.
+To enable [ticket logging](hooks/ticket-log.sh), merge this entry into the main checkout's `.claude/settings.local.json` (*I recommend Obsidian*). It also grants read and write access to that directory.
 
 ```json
-{ "permissions": { "additionalDirectories": ["/path/to/Project/Tickets"] } }
+{ "permissions": { "additionalDirectories": ["/path/to/notes/Project/Tickets"] } }
 ```
 
 The first ticket ID on the branch must match exactly one existing folder, such as `Tickets/ABC-123/`. Replies append to `Log YYYY-MM-DD.md`.
