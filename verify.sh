@@ -176,15 +176,18 @@ check "turn 2 ignores prior cast and valid UI copy/comment" "$?" "0"
 git -C "$repo" config --unset diff.mnemonicPrefix
 git -C "$repo" config --unset diff.noprefix
 event '{}' | "$hooks/turn-start.sh"
+sed '$d' "$repo/src/tracked.ts" >"$scratch/previous"
+cat "$scratch/previous" >"$repo/src/tracked.ts"
 printf '// AI dash \342\200\224 slop\n' >>"$repo/src/tracked.ts"
 event '{"stop_hook_active":false}' | "$hooks/stop-check.sh" 2>/dev/null
-check "stop-check catches AI em-dash in code" "$?" "2"
+check "stop-check catches a same-line-count shell edit in a dirty file" "$?" "2"
 event '{"stop_hook_active":true}' | "$hooks/stop-check.sh" 2>/dev/null
 
 # Project-reference tsconfig ("files": []) invokes tsc -p <ref> --noEmit, never tsc -b --noEmit.
 mkdir -p "$repo/node_modules/.bin"
 cat >"$repo/node_modules/.bin/tsc" <<'EOF'
 #!/bin/sh
+touch "$0.ran"
 for arg in "$@"; do
   if [ "$arg" = "-b" ]; then
     echo "error TS5094: Compiler option '--noEmit' may not be used with '--build'."
@@ -201,6 +204,12 @@ event '{}' | "$hooks/turn-start.sh"
 printf 'export const ok = 1;\n' >"$repo/src/ref.ts"
 event '{"stop_hook_active":false}' | "$hooks/stop-check.sh" 2>/dev/null
 check "stop-check checks tsconfig references without tsc -b --noEmit" "$?" "0"
+
+rm -f "$repo/node_modules/.bin/tsc.ran"
+event '{}' | "$hooks/turn-start.sh"
+printf 'export const ok = 2;\n' >"$repo/src/ref.ts"
+event '{}' | "$hooks/stop-check.sh" 2>/dev/null
+check "same-line-count shell edit in an untracked file runs tsc" "$(test -f "$repo/node_modules/.bin/tsc.ran" && echo yes)" "yes"
 
 # Monorepo stack-rules discovery from a subdirectory (sibling package.json + nested Cargo.toml).
 mono="$scratch/mono"

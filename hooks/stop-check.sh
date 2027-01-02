@@ -60,19 +60,14 @@ project_root=$(git -C "$project_dir" rev-parse --show-toplevel 2>/dev/null || tr
 # Prints "added<TAB>removed<TAB>new<TAB>path" per file in the launch repo whose state differs from the turn-start snapshot.
 changes_since_snapshot() {
   [ -n "$project_root" ] && [ -f "$snapshot" ] || return 0
-  {
-    git -C "$project_root" -c core.quotepath=false -c diff.relative=false diff --no-ext-diff --no-textconv --no-color --numstat HEAD -- 2>/dev/null
-    git -C "$project_root" ls-files --others --exclude-standard | while IFS= read -r path; do
-      printf 'U\t%s\t%s\n' "$(grep -Ic '' "$project_root/$path" 2>/dev/null)" "$path"
-    done
-  } | awk -F'\t' -v OFS='\t' -v root="$project_root" '
+  "$hooks_dir/turn-snapshot.sh" "$project_root" | awk -F'\t' -v OFS='\t' -v root="$project_root" '
     function num(value) { return value ~ /^[0-9]+$/ ? value + 0 : 0 }
-    FILENAME == ARGV[1] { before_added[$3] = ($1 == "U") ? num($2) : num($1); before_removed[$3] = ($1 == "U") ? 0 : num($2); next }
+    FILENAME == ARGV[1] { before_id[$3] = $4; before_added[$3] = ($1 == "U") ? num($2) : num($1); before_removed[$3] = ($1 == "U") ? 0 : num($2); next }
     {
       added = ($1 == "U") ? num($2) : num($1)
       removed = ($1 == "U") ? 0 : num($2)
       if ($3 in before_added) {
-        if (added != before_added[$3] || removed != before_removed[$3]) {
+        if ($4 != before_id[$3] || added != before_added[$3] || removed != before_removed[$3]) {
           print (added > before_added[$3] ? added - before_added[$3] : 0), (removed > before_removed[$3] ? removed - before_removed[$3] : 0), 0, root "/" $3
         }
       } else {
