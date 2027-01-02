@@ -2,7 +2,7 @@
 
 Global Claude Code configuration for macOS and Linux. Start with `/ac` for a ticket or `/debug` for a bug. Claude proposes a plan, makes one verified change at a time and suggests a commit message. You choose the fixes and commit.
 
-[Command reference](DO-THIS-WHEN.md) | [Working agreement](global.md) | [Settings](settings.json)
+[Working agreement](global.md) | [Settings](settings.json)
 
 ## Working rules
 
@@ -12,7 +12,10 @@ Global Claude Code configuration for macOS and Linux. Start with `/ac` for a tic
 
 ## Install
 
-Install Claude Code, Bash, Git and `jq`. For TypeScript or Rust, see the [language server prerequisites](DO-THIS-WHEN.md#setup).
+Install Claude Code, Bash, Git and `jq`. Install the language servers you use and verify they are on your PATH.
+
+- TypeScript (the plugin needs `tsserver`): `npm install -g typescript-language-server typescript@6`, then `command -v typescript-language-server tsserver`.
+- Rust: `rustup component add rust-analyzer`, then `rust-analyzer --version`.
 
 ```bash
 git clone https://github.com/LSleutsky/claude-setup.git ~/dev/claude-setup
@@ -45,6 +48,10 @@ Optional independent checks are manual. Give [Antigravity](https://github.com/LS
 
 For a bug, [debug](skills/debug/SKILL.md) reproduces and minimizes the failure, tests one hypothesis at a time and reruns the original scenario. After three wrong hypotheses, Claude stops and asks a question about their shared assumption.
 
+For changes across repos, run `/handoff <path>` or use `/handoff` to print the handoffs. In each target repo, paste its handoff after `/ac`.
+
+For a separate ticket, run `claude --worktree` or create a worktree with `git worktree add -b ABC-123 ../project-ABC-123`.
+
 ## Agents
 
 [Explorer](agents/explorer.md) traces code, [researcher](agents/researcher.md) checks external sources and [runner](agents/runner.md) runs builds and tests. [Architect](agents/architect.md) audits structure and [reviewer](agents/reviewer.md) checks diffs. [Docwriter](agents/docwriter.md) maintains design docs and [pr-writer](agents/pr-writer.md) drafts PR descriptions.
@@ -68,6 +75,8 @@ Use `/add-dir /path/to/repo` for this session or `permissions.additionalDirector
 ## Project and ticket notes
 
 Run `/map` in a new repo. Check `~/.claude/context/<repo>.md` and correct it with `/note`. For unfinished work, save `/continue <path>` and paste the document into `/ac` next session.
+
+Use `/compact` to shorten the current conversation. To correct a wrong turn, use `/rewind` and choose what to restore. To start fresh, save a continuation first, then run `/clear` and resume with `/ac`. Resolve any open decisions before continuing the affected work.
 
 To enable [ticket logging](hooks/ticket-log.sh), merge this entry into the main checkout's `.claude/settings.local.json`. It also grants read and write access to that directory.
 
